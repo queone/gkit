@@ -2,6 +2,22 @@
 
 One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v0.97.0
+
+Added:
+- `days DATE +N` prints the date N days after DATE, and `days DATE -N` prints the date N days before it.
+- A bare N after DATE means +N, the same as with no date.
+
+Changed:
+- `days` goes to v1.4.0.
+- A bad offset after a valid date now exits 1 with `days: bad offset`.
+
+Decisions:
+- The new form uses calendar-day math in UTC, so daylight saving time cannot shift the result.
+
+Risks:
+- Two arguments with a bad first date still print nothing and exit 0, as before.
+
 ## v0.96.2
 
 Added:

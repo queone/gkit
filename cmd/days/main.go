@@ -17,7 +17,7 @@ import (
 const (
 	// Global constants
 	programName    = "days"
-	programVersion = "1.3.0"
+	programVersion = "1.4.0"
 )
 
 // die prints an error message to stderr and exits with status 1.
@@ -42,11 +42,13 @@ func helpDoc() help.Doc {
 				{Form: "days +N", Meaning: "Print the date N days ahead; a bare N means +N"},
 				{Form: "days DATE", Meaning: "Print the days from today to DATE, negative when DATE is past"},
 				{Form: "days DATE DATE", Meaning: "Print the days between the two dates"},
+				{Form: "days DATE +N", Meaning: "Print the date N days after DATE; -N counts back"},
 			}, Lines: []string{"DATE is YYYY-MM-DD or YYYY-MMM-DD."}},
 			{Title: "Examples", Rows: []help.Row{
 				{Form: "days -11", Meaning: "The date eleven days ago"},
 				{Form: "days 6", Meaning: "The date six days ahead"},
 				{Form: "days 2026-12-25", Meaning: "Days until that date"},
+				{Form: "days 2027-01-15 +90", Meaning: "The date 90 days after that date"},
 			}},
 		},
 	}
@@ -105,6 +107,12 @@ func main() {
 				die("days: bad date pair %q %q: %v\n", arg1, arg2, err)
 			}
 			printDays(days)
+		} else if validDate(arg1, "2006-01-02") {
+			date, err := getDateFromDate(arg1, arg2)
+			if err != nil {
+				die("days: bad offset %q: %v\n", arg2, err)
+			}
+			fmt.Println(date.Format("2006-01-02"))
 		}
 	default:
 		printUsage()

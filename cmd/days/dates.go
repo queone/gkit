@@ -120,6 +120,19 @@ func getDateInDays(days string) (time.Time, error) {
 	return epocInt64ToTime(now), nil
 }
 
+// getDateFromDate returns the date that lies offset days ("+N", "-N", or bare "N") from dateStr.
+func getDateFromDate(dateStr, offset string) (time.Time, error) {
+	start, err := parseFlexibleDate(dateStr)
+	if err != nil {
+		return time.Time{}, err
+	}
+	days, err := stringToInt64(offset)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return start.AddDate(0, 0, int(days)), nil
+}
+
 // isLeapYear reports whether year is a leap year by the Gregorian rule.
 func isLeapYear(year int64) bool {
 	return year%4 == 0 && (year%100 != 0 || year%400 == 0)

@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.97.0 | days DATE +N prints the date N days from a given date |
 | 0.96.8 | AC142 adopt Govna governance files v0.109.0; plan.md idea updates |
 | 0.96.7 | AC141 adopt Govna governance files v0.108.0 |
 | 0.96.6 | AC140 adopt Govna governance files v0.99.1; plan Bluetooth lschan idea |

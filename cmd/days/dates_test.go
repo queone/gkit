@@ -164,3 +164,35 @@ func TestNoQueoneUtlImport(t *testing.T) {
 		}
 	}
 }
+
+func TestGetDateFromDate(t *testing.T) {
+	cases := []struct {
+		date, offset, want string
+	}{
+		{"2027-01-15", "+90", "2027-04-15"},
+		{"2027-01-15", "90", "2027-04-15"},
+		{"2027-04-15", "-90", "2027-01-15"},
+		{"2028-02-28", "+1", "2028-02-29"},
+		{"2027-Dec-31", "+1", "2028-01-01"},
+		{"2027-01-15", "0", "2027-01-15"},
+	}
+	for _, c := range cases {
+		got, err := getDateFromDate(c.date, c.offset)
+		if err != nil {
+			t.Errorf("getDateFromDate(%q, %q) error: %v", c.date, c.offset, err)
+			continue
+		}
+		if s := got.Format("2006-01-02"); s != c.want {
+			t.Errorf("getDateFromDate(%q, %q) = %s, want %s", c.date, c.offset, s, c.want)
+		}
+	}
+}
+
+func TestGetDateFromDateRejectsBadInput(t *testing.T) {
+	if _, err := getDateFromDate("2027-01-15", "ninety"); err == nil {
+		t.Error("bad offset: want error, got nil")
+	}
+	if _, err := getDateFromDate("not-a-date", "+90"); err == nil {
+		t.Error("bad date: want error, got nil")
+	}
+}

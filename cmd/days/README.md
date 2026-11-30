@@ -26,6 +26,13 @@ days +90
 2022-12-10
 ```
 
+Or maybe one needs the date X days before or after a given date: 
+
+```bash
+days 2027-01-15 +90
+2027-04-15
+```
+
 
 ### Known Issues
 - All calculations are based on UTC timezone.
@@ -36,7 +43,7 @@ This utility is part of a collection of Go utilities. To compile and install fol
 ### Usage
 
 ```text
-days v1.3.0
+days v1.4.0
 Count calendar days between dates, or find the date N days away
 github.com/queone/gkit/tree/main/cmd/days
 
@@ -45,15 +52,17 @@ Usage
   days +N         Print the date N days ahead; a bare N means +N
   days DATE       Print the days from today to DATE, negative when DATE is past
   days DATE DATE  Print the days between the two dates
+  days DATE +N    Print the date N days after DATE; -N counts back
 
   DATE is YYYY-MM-DD or YYYY-MMM-DD.
 
 Options
-  -v, --version   Print days v1.3.0 and exit
+  -v, --version   Print days v1.4.0 and exit
   -h, -?, --help  Show this help and exit
 
 Examples
-  days -11         The date eleven days ago
-  days 6           The date six days ahead
-  days 2026-12-25  Days until that date
+  days -11             The date eleven days ago
+  days 6               The date six days ahead
+  days 2026-12-25      Days until that date
+  days 2027-01-15 +90  The date 90 days after that date
 ```
