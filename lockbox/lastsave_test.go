@@ -61,7 +61,7 @@ func TestCheckLastSaveOutcomes(t *testing.T) {
 		t.Fatalf("empty log: state %d err %v", state, err)
 	}
 
-	first, err := st.SaveLogged("np10", "init", time.Now())
+	first, err := st.SaveLogged(SaveInfo{Host: "np10", Action: "init", At: time.Now()})
 	if err != nil {
 		t.Fatal(err)
 	}

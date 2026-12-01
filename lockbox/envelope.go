@@ -1,6 +1,9 @@
 // Package lockbox seals a SQLite database inside an authenticated encryption
 // envelope, keeps the data key in the macOS login keychain, and maps store
-// entries to live paths.
+// entries to live paths. Each logged save records its parent save, Mac, user,
+// action, message, and the state of every entry it changed, so an entry can
+// return to its state at any recorded save; removed entries stay as
+// tombstones that keep their history.
 package lockbox
 
 import (

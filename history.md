@@ -2,6 +2,42 @@
 
 One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v0.98.0
+
+Added:
+- `lockbox` schema 3: each logged save records its parent save, Mac, user, action, message,
+  and the state of each changed entry.
+- `Saves`, `SaveEntries`, `EntryHistory`, `EntriesAt`, and `Restore` let a caller read history
+  and return an entry to a recorded save.
+- `Divergence` reports the newest shared save of two store copies and the saves only each copy holds.
+- `AllEntries` lists removed entries with `Removed` set.
+
+Changed:
+- `SaveLogged` takes a `SaveInfo`, so each save can carry the reason for the change.
+- The save log keeps every row; the 100-row limit is gone, because history needs every parent link.
+- `RemoveEntry` keeps the entry as a tombstone with its versions, so `Restore` can bring it back.
+- `Save` refuses with `ErrUnrecorded` while entry changes wait for a logged save.
+- Version 1 and version 2 stores migrate in memory on `Load`;
+  the first logged save after migration records every live entry.
+
+Deferred:
+- macfit and attune commands for log, diff, revert, and messages, to their own changes.
+- Merging two diverged stores, until its conflict rules are settled.
+- Touch ID approval of protected entries, until a spike shows an unsigned binary can require it.
+- Purging a removed entry's content, such as a leaked secret.
+
+Decisions:
+- History lives in the existing SQLite store, not in an embedded Git repository.
+- History covers content, mode, host, owner, renames, and removals.
+- The change record extends the save log instead of adding a second log.
+- `Restore` refuses with `ErrNoContent` when it would have to take content back out.
+
+Risks:
+- Builds on gkit v0.96.0 or earlier reject a schema 3 store with `ErrSchema`;
+  every Mac needs upgraded macfit and attune first.
+- macfit and attune must change their `SaveLogged` calls before they can build against this release.
+- Removed entries keep their content in the store until a purge exists.
+
 ## v0.97.0
 
 Added:

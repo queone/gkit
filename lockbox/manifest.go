@@ -139,12 +139,14 @@ var UnknownOwnership = Ownership{UID: -1, GID: -1}
 func (o Ownership) Known() bool { return o.UID >= 0 && o.GID >= 0 }
 
 // Entry is one registered file: its target template, mode, optional host
-// binding, and ownership.
+// binding, and ownership. Removed marks a tombstone: an entry taken out of
+// use that keeps its versions and history.
 type Entry struct {
-	ID     int64
-	Target string
-	Mode   os.FileMode
-	Host   string
+	ID      int64
+	Target  string
+	Mode    os.FileMode
+	Host    string
+	Removed bool
 	Ownership
 }
 
