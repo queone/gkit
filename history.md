@@ -2,6 +2,28 @@
 
 One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v0.99.0
+
+Added:
+- `lockbox` schema 4: each version carries a `purged` flag.
+- `Purge` erases the content and digest of every version of a removed entry, such as a leaked secret.
+- `ErrPurged`: `Restore` returns it for a save whose content was purged, before it changes anything.
+
+Changed:
+- The next save after a purge rebuilds the store image with `VACUUM`,
+  so freed database pages keep no purged bytes.
+- Version 3, 2, and 1 stores migrate to version 4 in memory on `Load`.
+
+Decisions:
+- Purge keeps the entry's recorded states, so history still shows each change; purged content cannot return.
+- Purge accepts only removed entries; for a live file, remove it, purge it, and add the clean file again.
+- Confirmation and warnings belong in the macfit and attune purge commands, not in `lockbox`.
+
+Risks:
+- Conflict copies, backups, APFS local snapshots, and iCloud file versions still hold purged content.
+- Paths and save messages stay in the store after a purge and can reveal what the content was.
+- `AddVersion` still accepts a removed entry, so a caller can add content back to it.
+
 ## v0.98.0
 
 Added:

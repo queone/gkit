@@ -73,7 +73,7 @@ func TestStoreLifecycleWritesOnlyTheStoreFile(t *testing.T) {
 	if want := (Ownership{UID: 501, GID: 20, Owner: "tek1", Group: "staff"}); entries[0].Ownership != want {
 		t.Fatalf("ownership after reload %+v, want %+v", entries[0].Ownership, want)
 	}
-	if v, err := re.SchemaVersion(); err != nil || v != 3 {
+	if v, err := re.SchemaVersion(); err != nil || v != 4 {
 		t.Fatalf("schema version %d %v", v, err)
 	}
 	v, ok, err := re.Latest(entries[0].ID)
@@ -294,10 +294,10 @@ func TestLoadMigratesVersionOneInMemoryAndSaveWritesVersionThree(t *testing.T) {
 	if len(entries) != 1 || entries[0].Target != "~/.bashrc" || entries[0].Known() {
 		t.Fatalf("migrated entries: %+v", entries)
 	}
-	if v, _ := st.SchemaVersion(); v != 3 {
-		t.Fatalf("in-memory schema version %d, want 3", v)
+	if v, _ := st.SchemaVersion(); v != 4 {
+		t.Fatalf("in-memory schema version %d, want 4", v)
 	}
-	if v, ok, err := st.Latest(entries[0].ID); err != nil || !ok || string(v.Content) != "hi" {
+	if v, ok, err := st.Latest(entries[0].ID); err != nil || !ok || string(v.Content) != "hi" || v.Purged {
 		t.Fatalf("version after migration: %+v %v %v", v, ok, err)
 	}
 	st.Close()
@@ -306,7 +306,7 @@ func TestLoadMigratesVersionOneInMemoryAndSaveWritesVersionThree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, _ := again.SchemaVersion(); v != 3 {
+	if v, _ := again.SchemaVersion(); v != 4 {
 		t.Fatal("a read-only load must still migrate in memory")
 	}
 	if err := again.Save(); !errors.Is(err, ErrUnrecorded) {
@@ -332,9 +332,9 @@ func TestLoadMigratesVersionOneInMemoryAndSaveWritesVersionThree(t *testing.T) {
 	}
 
 	future := filepath.Join(dir, "future.store")
-	writeV1Store(t, future, key, h, "4")
+	writeV1Store(t, future, key, h, "5")
 	if _, err := Load(future, key); !errors.Is(err, ErrSchema) {
-		t.Fatalf("version 4 store: got %v, want ErrSchema", err)
+		t.Fatalf("version 5 store: got %v, want ErrSchema", err)
 	}
 }
 
@@ -513,8 +513,8 @@ func TestWriterVersionRoundTripsWithoutSchemaChange(t *testing.T) {
 	if v, err := re.WriterVersion(); err != nil || v != "v1.11.0" {
 		t.Fatalf("writer version after reload %q %v, want v1.11.0", v, err)
 	}
-	if v, err := re.SchemaVersion(); err != nil || v != 3 {
-		t.Fatalf("schema version %d %v, want 3", v, err)
+	if v, err := re.SchemaVersion(); err != nil || v != 4 {
+		t.Fatalf("schema version %d %v, want 4", v, err)
 	}
 }
 
@@ -584,6 +584,9 @@ func TestLoadMigratesVersionTwoAndRecordsABaseline(t *testing.T) {
 		if n, _ := st.VersionCount(e.ID); n != 1 {
 			t.Fatalf("entry %s has %d versions after migration, want 1", e.Target, n)
 		}
+		if v, ok, _ := st.Latest(e.ID); !ok || v.Purged || len(v.Content) == 0 {
+			t.Fatalf("entry %s version after migration %+v", e.Target, v)
+		}
 	}
 	saves, err := st.Saves()
 	if err != nil || len(saves) != 2 || saves[0].ID != "bbb" || saves[0].Parent != "aaa" || saves[1].Parent != "" {
@@ -615,16 +618,16 @@ func TestLoadMigratesVersionTwoAndRecordsABaseline(t *testing.T) {
 	if err != nil || len(recorded) != 3 {
 		t.Fatalf("baseline records %d entries (%v), want 3", len(recorded), err)
 	}
-	if v, _ := st.SchemaVersion(); v != 3 {
-		t.Fatalf("schema version %d, want 3", v)
+	if v, _ := st.SchemaVersion(); v != 4 {
+		t.Fatalf("schema version %d, want 4", v)
 	}
 	re, err := Load(path, key)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer re.Close()
-	if v, _ := re.SchemaVersion(); v != 3 {
-		t.Fatalf("saved schema version %d, want 3", v)
+	if v, _ := re.SchemaVersion(); v != 4 {
+		t.Fatalf("saved schema version %d, want 4", v)
 	}
 	if err := re.Save(); err != nil {
 		t.Fatalf("plain save of a version 3 store with no changes: %v", err)
@@ -918,5 +921,173 @@ func TestRestoreRefusesToDropContentAddedAfterTheSave(t *testing.T) {
 	}
 	if live, _ := st.Entries(); live[1].Mode != 0o644 {
 		t.Fatalf("restored mode %o, want 644", live[1].Mode)
+	}
+}
+
+func TestPurgeErasesARemovedEntrysContentAndKeepsItsHistory(t *testing.T) {
+	dir := t.TempDir()
+	st, key := newTestStore(t, dir)
+	defer st.Close()
+	path := filepath.Join(dir, "vault.store")
+	e, err := st.AddEntry("~/.aws/credentials", 0o600, "", UnknownOwnership)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.AddVersion(e.ID, []byte("SECRET-ONE-4f1c"), "np10"); err != nil {
+		t.Fatal(err)
+	}
+	first, err := st.SaveLogged(logged("add"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.AddVersion(e.ID, []byte("SECRET-TWO-9a2e"), "np10"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.SaveLogged(logged("push")); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Purge(e.ID); err == nil {
+		t.Fatal("purging a live entry must fail")
+	}
+	if vs, _ := st.Versions(e.ID); len(vs) != 2 || vs[0].Purged || string(vs[0].Content) != "SECRET-ONE-4f1c" {
+		t.Fatalf("a refused purge changed versions: %+v", vs)
+	}
+	if err := st.RemoveEntry(e.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.SaveLogged(logged("rm")); err != nil {
+		t.Fatal(err)
+	}
+	if plain := decryptedImage(t, path, key); !bytes.Contains(plain, []byte("SECRET-ONE-4f1c")) {
+		t.Fatal("the image check cannot see stored content")
+	}
+	before, err := st.EntryHistory(e.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := st.Purge(e.ID); err != nil {
+		t.Fatal(err)
+	}
+	vs, err := st.Versions(e.ID)
+	if err != nil || len(vs) != 2 {
+		t.Fatalf("versions after purge %+v %v", vs, err)
+	}
+	for _, v := range vs {
+		if !v.Purged || len(v.Content) != 0 || v.SHA256 != "" {
+			t.Fatalf("version after purge %+v", v)
+		}
+	}
+	if err := st.Save(); !errors.Is(err, ErrUnrecorded) {
+		t.Fatalf("plain save after purge: got %v, want ErrUnrecorded", err)
+	}
+	r, err := st.SaveLogged(logged("purge"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := st.SaveEntries(r.ID); len(got) != 1 || got[0].ID != e.ID || !got[0].Removed {
+		t.Fatalf("purge save records %+v", got)
+	}
+	after, err := st.EntryHistory(e.ID)
+	if err != nil || len(after) != len(before)+1 {
+		t.Fatalf("history after purge has %d states (%v), want %d", len(after), err, len(before)+1)
+	}
+	for i := range before {
+		if before[i] != after[i] {
+			t.Fatalf("purge changed recorded state %d: %+v, want %+v", i, after[i], before[i])
+		}
+	}
+	plain := decryptedImage(t, path, key)
+	for _, secret := range []string{"SECRET-ONE-4f1c", "SECRET-TWO-9a2e"} {
+		if bytes.Contains(plain, []byte(secret)) {
+			t.Fatalf("saved image still holds %s", secret)
+		}
+	}
+
+	if err := st.Restore(e.ID, first.ID); !errors.Is(err, ErrPurged) {
+		t.Fatalf("restore to purged content: got %v, want ErrPurged", err)
+	}
+	if err := st.Save(); err != nil {
+		t.Fatalf("a refused restore left pending changes: %v", err)
+	}
+	all, _ := st.AllEntries()
+	if len(all) != 1 || !all[0].Removed {
+		t.Fatalf("a refused restore changed the entry: %+v", all)
+	}
+	if n, _ := st.VersionCount(e.ID); n != 2 {
+		t.Fatalf("a refused restore added a version: %d", n)
+	}
+	if err := st.Purge(9999); err == nil {
+		t.Fatal("purging a missing entry must fail")
+	}
+}
+
+// decryptedImage reads the store file at path and returns its decrypted
+// database image.
+func decryptedImage(t *testing.T, path string, key []byte) []byte {
+	t.Helper()
+	file, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, plain, err := Open(file, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return plain
+}
+
+func TestLoadMigratesVersionThreeToFour(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "vault.store")
+	st, key := newTestStore(t, dir)
+	e, err := st.AddEntry("~/.zshrc", 0o644, "", UnknownOwnership)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.AddVersion(e.ID, []byte("hi"), "np10"); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := st.SaveLogged(logged("add"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.exec("alter table versions drop column purged", "update meta set value = '3' where key = 'schema_version'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Save(); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+
+	re, err := Load(path, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := re.SchemaVersion(); v != 4 {
+		t.Fatalf("in-memory schema version %d, want 4", v)
+	}
+	v, ok, err := re.Latest(e.ID)
+	if err != nil || !ok || v.Purged || string(v.Content) != "hi" {
+		t.Fatalf("version after migration %+v %v %v", v, ok, err)
+	}
+	if at, err := re.EntriesAt(saved.ID); err != nil || len(at) != 1 {
+		t.Fatalf("history after migration %+v %v", at, err)
+	}
+	if err := re.Save(); err != nil {
+		t.Fatalf("plain save after a version 3 migration: %v", err)
+	}
+	re.Close()
+	again, err := Load(path, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer again.Close()
+	var n int
+	if err := again.conn.QueryRowContext(bg, "select count(*) from pragma_table_info('versions') where name = 'purged'").Scan(&n); err != nil || n != 1 {
+		t.Fatalf("purged column after save: %d %v", n, err)
+	}
+	if v, _ := again.SchemaVersion(); v != 4 {
+		t.Fatalf("saved schema version %d, want 4", v)
 	}
 }

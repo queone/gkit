@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.99.0 | AC145 lockbox purges removed entries' content; plan.md nod approver idea |
 | 0.98.0 | AC143 lockbox records store change history; AC144 adopt Govna v0.110.0 |
 | 0.97.0 | days DATE +N prints the date N days from a given date |
 | 0.96.8 | AC142 adopt Govna governance files v0.109.0; plan.md idea updates |

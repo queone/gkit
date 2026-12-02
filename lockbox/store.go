@@ -16,7 +16,7 @@ import (
 	_ "modernc.org/sqlite" // registers the pure-Go "sqlite" driver
 )
 
-const schemaVersion = 3
+const schemaVersion = 4
 
 const schemaSQL = `
 create table if not exists meta(
@@ -42,7 +42,8 @@ create table if not exists versions(
 	sha256 text not null,
 	content blob not null,
 	captured_at text not null,
-	captured_on text not null
+	captured_on text not null,
+	purged integer not null default 0
 );
 create index if not exists versions_by_entry on versions(entry_id, generation);
 create table if not exists saves(
@@ -90,6 +91,9 @@ var ErrNoHistory = errors.New("save predates the recorded change history")
 // while it holds content now; a store cannot take content back out.
 var ErrNoContent = errors.New("entry held no content at that save")
 
+// ErrPurged reports a restore to a version whose content Purge erased.
+var ErrPurged = errors.New("version content was purged")
+
 type serializer interface {
 	Serialize() ([]byte, error)
 	Deserialize([]byte) error
@@ -108,9 +112,11 @@ type Store struct {
 	db      *sql.DB
 	conn    *sql.Conn
 	touched map[int64]bool
+	vacuum  bool
 }
 
-// Version is one captured copy of an entry's content.
+// Version is one captured copy of an entry's content. A purged version has
+// empty Content and SHA256.
 type Version struct {
 	ID         int64
 	Generation int64
@@ -118,6 +124,7 @@ type Version struct {
 	Content    []byte
 	CapturedAt time.Time
 	CapturedOn string
+	Purged     bool
 }
 
 func openMemory() (*sql.DB, *sql.Conn, error) {
@@ -183,9 +190,11 @@ func Load(path string, key []byte) (*Store, error) {
 	var migrate []func() error
 	switch v {
 	case "1":
-		migrate = []func() error{s.migrateV1, s.migrateV2}
+		migrate = []func() error{s.migrateV1, s.migrateV2, s.migrateV3}
 	case "2":
-		migrate = []func() error{s.migrateV2}
+		migrate = []func() error{s.migrateV2, s.migrateV3}
+	case "3":
+		migrate = []func() error{s.migrateV3}
 	case strconv.Itoa(schemaVersion):
 	default:
 		s.Close()
@@ -244,6 +253,15 @@ func (s *Store) migrateV2() error {
 		s.touched[id] = true
 	}
 	return nil
+}
+
+// migrateV3 upgrades a version-3 image in memory to version 4: versions gain
+// the purged flag, unset for every existing version.
+func (s *Store) migrateV3() error {
+	return s.exec(
+		"alter table versions add column purged integer not null default 0",
+		"update meta set value = '4' where key = 'schema_version'",
+	)
 }
 
 // exec runs each statement in order and stops at the first error.
@@ -324,8 +342,15 @@ func (s *Store) Save() error {
 	return s.write()
 }
 
-// write seals the database image and writes it to Path atomically.
+// write seals the database image and writes it to Path atomically. After a
+// purge it first rebuilds the image with VACUUM, so no freed page keeps
+// purged bytes.
 func (s *Store) write() error {
+	if s.vacuum {
+		if err := s.exec("vacuum"); err != nil {
+			return fmt.Errorf("vacuum purged content: %w", err)
+		}
+	}
 	var plain []byte
 	if err := s.conn.Raw(func(dc any) error {
 		var e error
@@ -344,6 +369,7 @@ func (s *Store) write() error {
 		return err
 	}
 	s.Header = next
+	s.vacuum = false
 	return nil
 }
 
@@ -646,6 +672,29 @@ func (s *Store) RemoveEntry(id int64) error {
 	return nil
 }
 
+// Purge erases the content and digest of every version of a removed entry
+// and marks each version purged. The entry and its recorded states stay, so
+// history still shows each change, but Restore refuses purged content. The
+// next logged save records the purge and rebuilds the image, so the saved
+// file holds no purged bytes. Purge refuses a live entry.
+func (s *Store) Purge(entryID int64) error {
+	e, err := scanEntry(s.conn.QueryRowContext(bg, "select "+entryColumns+" from entries where id = ?", entryID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("purge entry %d: entry not found", entryID)
+	}
+	if err != nil {
+		return err
+	}
+	if !e.Removed {
+		return fmt.Errorf("purge %s: entry is live; remove it first", e.Target)
+	}
+	if err := s.changed(entryID, "update versions set content = X'', sha256 = '', purged = 1 where entry_id = ?", entryID); err != nil {
+		return err
+	}
+	s.vacuum = true
+	return nil
+}
+
 // SetMode records a new file mode for an entry.
 func (s *Store) SetMode(id int64, mode os.FileMode) error {
 	return s.changed(id, "update entries set mode = ? where id = ?", int64(mode.Perm()), id)
@@ -656,8 +705,8 @@ func (s *Store) SetMode(id int64, mode os.FileMode) error {
 func (s *Store) Latest(entryID int64) (v Version, ok bool, err error) {
 	var at string
 	err = s.conn.QueryRowContext(bg,
-		"select id, generation, sha256, content, captured_at, captured_on from versions where entry_id = ? order by generation desc limit 1",
-		entryID).Scan(&v.ID, &v.Generation, &v.SHA256, &v.Content, &at, &v.CapturedOn)
+		"select id, generation, sha256, content, captured_at, captured_on, purged from versions where entry_id = ? order by generation desc limit 1",
+		entryID).Scan(&v.ID, &v.Generation, &v.SHA256, &v.Content, &at, &v.CapturedOn, &v.Purged)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Version{}, false, nil
 	}
@@ -671,7 +720,7 @@ func (s *Store) Latest(entryID int64) (v Version, ok bool, err error) {
 // Versions lists every stored version of an entry, oldest first.
 func (s *Store) Versions(entryID int64) ([]Version, error) {
 	rows, err := s.conn.QueryContext(bg,
-		"select id, generation, sha256, content, captured_at, captured_on from versions where entry_id = ? order by generation",
+		"select id, generation, sha256, content, captured_at, captured_on, purged from versions where entry_id = ? order by generation",
 		entryID)
 	if err != nil {
 		return nil, err
@@ -681,7 +730,7 @@ func (s *Store) Versions(entryID int64) ([]Version, error) {
 	for rows.Next() {
 		var v Version
 		var at string
-		if err := rows.Scan(&v.ID, &v.Generation, &v.SHA256, &v.Content, &at, &v.CapturedOn); err != nil {
+		if err := rows.Scan(&v.ID, &v.Generation, &v.SHA256, &v.Content, &at, &v.CapturedOn, &v.Purged); err != nil {
 			return nil, err
 		}
 		v.CapturedAt, _ = time.Parse(time.RFC3339, at)
@@ -848,8 +897,9 @@ func (s *Store) EntriesAt(id string) ([]EntryState, error) {
 // version when the content differs. The next logged save records the result.
 // It returns ErrExists when another live entry holds the restored target and
 // host, ErrNoContent when the entry held no content at that save but holds
-// some now, and ErrNoHistory for a save older than the recorded history. A
-// refused restore changes nothing.
+// some now, ErrPurged when that save's content was purged, and ErrNoHistory
+// for a save older than the recorded history. A refused restore changes
+// nothing.
 func (s *Store) Restore(entryID int64, id string) error {
 	gen, err := s.recordedSave(id)
 	if err != nil {
@@ -873,8 +923,12 @@ func (s *Store) Restore(entryID int64, id string) error {
 	var content []byte
 	var sum, capturedOn string
 	if want.VersionID != 0 {
-		if err := s.conn.QueryRowContext(bg, "select content, sha256, captured_on from versions where id = ?", want.VersionID).Scan(&content, &sum, &capturedOn); err != nil {
+		var purged bool
+		if err := s.conn.QueryRowContext(bg, "select content, sha256, captured_on, purged from versions where id = ?", want.VersionID).Scan(&content, &sum, &capturedOn, &purged); err != nil {
 			return err
+		}
+		if purged {
+			return fmt.Errorf("restore entry %d to save %s: %w", entryID, id, ErrPurged)
 		}
 	}
 	if !want.Removed {
