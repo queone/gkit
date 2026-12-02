@@ -16,7 +16,7 @@ import (
 	_ "modernc.org/sqlite" // registers the pure-Go "sqlite" driver
 )
 
-const schemaVersion = 4
+const schemaVersion = 5
 
 const schemaSQL = `
 create table if not exists meta(
@@ -71,6 +71,10 @@ create table if not exists save_entries(
 	primary key(save_id, entry_id)
 );
 create index if not exists save_entries_by_entry on save_entries(entry_id);
+create table if not exists merged_saves(
+	save_id text primary key,
+	merge_id text not null references saves(id) on delete cascade
+);
 `
 
 // ErrExists reports a target already registered for the same host.
@@ -113,6 +117,7 @@ type Store struct {
 	conn    *sql.Conn
 	touched map[int64]bool
 	vacuum  bool
+	merged  []string
 }
 
 // Version is one captured copy of an entry's content. A purged version has
@@ -190,11 +195,13 @@ func Load(path string, key []byte) (*Store, error) {
 	var migrate []func() error
 	switch v {
 	case "1":
-		migrate = []func() error{s.migrateV1, s.migrateV2, s.migrateV3}
+		migrate = []func() error{s.migrateV1, s.migrateV2, s.migrateV3, s.migrateV4}
 	case "2":
-		migrate = []func() error{s.migrateV2, s.migrateV3}
+		migrate = []func() error{s.migrateV2, s.migrateV3, s.migrateV4}
 	case "3":
-		migrate = []func() error{s.migrateV3}
+		migrate = []func() error{s.migrateV3, s.migrateV4}
+	case "4":
+		migrate = []func() error{s.migrateV4}
 	case strconv.Itoa(schemaVersion):
 	default:
 		s.Close()
@@ -262,6 +269,12 @@ func (s *Store) migrateV3() error {
 		"alter table versions add column purged integer not null default 0",
 		"update meta set value = '4' where key = 'schema_version'",
 	)
+}
+
+// migrateV4 upgrades a version-4 image in memory to version 5: the store
+// gains merged_saves, which prepare creates, so only the version changes.
+func (s *Store) migrateV4() error {
+	return s.exec("update meta set value = '5' where key = 'schema_version'")
 }
 
 // exec runs each statement in order and stops at the first error.
@@ -334,10 +347,10 @@ func (s *Store) prepare() error {
 
 // Save seals the database image and writes it to Path atomically. The
 // generation advances by one on success. It returns ErrUnrecorded while
-// entry changes wait for SaveLogged to record them.
+// entry changes or merged saves wait for SaveLogged to record them.
 func (s *Store) Save() error {
-	if len(s.touched) > 0 {
-		return fmt.Errorf("save %s: %d %w", s.Path, len(s.touched), ErrUnrecorded)
+	if len(s.touched) > 0 || len(s.merged) > 0 {
+		return fmt.Errorf("save %s: %d %w", s.Path, len(s.touched)+len(s.merged), ErrUnrecorded)
 	}
 	return s.write()
 }
@@ -398,8 +411,8 @@ type SaveRecord struct {
 
 // SaveLogged saves the store like Save and adds a save-log row for info,
 // with a fresh random id and the current head save as its parent. It also
-// records the state of every entry changed since the last logged save. The
-// log keeps every row. It returns the row written. On failure nothing reaches
+// records the state of every entry changed since the last logged save, and
+// the other copy's saves that a merge took in. The log keeps every row. It returns the row written. On failure nothing reaches
 // the file and the loaded image drops the new rows.
 func (s *Store) SaveLogged(info SaveInfo) (SaveRecord, error) {
 	var raw [16]byte
@@ -425,6 +438,7 @@ func (s *Store) SaveLogged(info SaveInfo) (SaveRecord, error) {
 		return SaveRecord{}, err
 	}
 	undo := func(cause error) (SaveRecord, error) {
+		s.conn.ExecContext(bg, "delete from merged_saves where merge_id = ?", r.ID)
 		s.conn.ExecContext(bg, "delete from save_entries where save_id = ?", r.ID)
 		s.conn.ExecContext(bg, "delete from saves where id = ?", r.ID)
 		if !hadHistory {
@@ -445,6 +459,11 @@ func (s *Store) SaveLogged(info SaveInfo) (SaveRecord, error) {
 			return undo(err)
 		}
 	}
+	for _, id := range s.merged {
+		if _, err := s.conn.ExecContext(bg, "insert into merged_saves(save_id, merge_id) values (?, ?)", id, r.ID); err != nil {
+			return undo(err)
+		}
+	}
 	if !hadHistory {
 		if _, err := s.conn.ExecContext(bg, "insert into meta(key, value) values ('history_from', ?)", r.ID); err != nil {
 			return undo(err)
@@ -454,6 +473,7 @@ func (s *Store) SaveLogged(info SaveInfo) (SaveRecord, error) {
 		return undo(err)
 	}
 	s.touched = map[int64]bool{}
+	s.merged = nil
 	return r, nil
 }
 

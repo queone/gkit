@@ -2,6 +2,30 @@
 
 One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v0.100.0
+
+Added:
+- `(*Store).Merge` applies the changes a diverged copy, such as a sync conflict copy, made since the newest shared save.
+- `lockbox` schema 5: `merged_saves` records each other-copy save that a merge save took in.
+- `Side`, `Conflict`, `MergeResult`, `ErrConflicts`, and `ErrMerged` support the merge.
+
+Changed:
+- `Divergence` counts merged saves as held, so it reports nothing left to merge after a merge.
+- `Save` refuses with `ErrUnrecorded` while merged saves wait for a logged save.
+- Version 4, 3, 2, and 1 stores migrate to version 5 in memory on `Load`.
+
+Decisions:
+- A merge runs only on request; macfit and attune warn when they detect a split.
+- One entry changed on both copies, or a target collision, is a conflict: nothing changes until the caller picks a side.
+- `KeepOther` on a target collision turns the blocking store entry into a tombstone, which `Restore` can bring back.
+- A purge on either copy wins whatever the choice, so purged content never returns through a merge.
+- One merge save records the other copy's save ids; the log stays one straight line.
+- A copy is merged once; `Merge` refuses it with `ErrMerged` if it gets saves afterwards.
+
+Risks:
+- A copy that split before either store recorded its first full-history save cannot merge; `Merge` returns `ErrNoHistory`.
+- Tools on gkit v0.99.0 or earlier reject a schema 5 store with `ErrSchema`.
+
 ## v0.99.0
 
 Added:

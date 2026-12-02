@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.100.0 | AC146 lockbox merges diverged store copies; plan.md IE16 nod checker scope |
 | 0.99.0 | AC145 lockbox purges removed entries' content; plan.md nod approver idea |
 | 0.98.0 | AC143 lockbox records store change history; AC144 adopt Govna v0.110.0 |
 | 0.97.0 | days DATE +N prints the date N days from a given date |

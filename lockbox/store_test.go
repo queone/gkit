@@ -73,7 +73,7 @@ func TestStoreLifecycleWritesOnlyTheStoreFile(t *testing.T) {
 	if want := (Ownership{UID: 501, GID: 20, Owner: "tek1", Group: "staff"}); entries[0].Ownership != want {
 		t.Fatalf("ownership after reload %+v, want %+v", entries[0].Ownership, want)
 	}
-	if v, err := re.SchemaVersion(); err != nil || v != 4 {
+	if v, err := re.SchemaVersion(); err != nil || v != 5 {
 		t.Fatalf("schema version %d %v", v, err)
 	}
 	v, ok, err := re.Latest(entries[0].ID)
@@ -294,8 +294,8 @@ func TestLoadMigratesVersionOneInMemoryAndSaveWritesVersionThree(t *testing.T) {
 	if len(entries) != 1 || entries[0].Target != "~/.bashrc" || entries[0].Known() {
 		t.Fatalf("migrated entries: %+v", entries)
 	}
-	if v, _ := st.SchemaVersion(); v != 4 {
-		t.Fatalf("in-memory schema version %d, want 4", v)
+	if v, _ := st.SchemaVersion(); v != 5 {
+		t.Fatalf("in-memory schema version %d, want 5", v)
 	}
 	if v, ok, err := st.Latest(entries[0].ID); err != nil || !ok || string(v.Content) != "hi" || v.Purged {
 		t.Fatalf("version after migration: %+v %v %v", v, ok, err)
@@ -306,7 +306,7 @@ func TestLoadMigratesVersionOneInMemoryAndSaveWritesVersionThree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, _ := again.SchemaVersion(); v != 4 {
+	if v, _ := again.SchemaVersion(); v != 5 {
 		t.Fatal("a read-only load must still migrate in memory")
 	}
 	if err := again.Save(); !errors.Is(err, ErrUnrecorded) {
@@ -332,9 +332,9 @@ func TestLoadMigratesVersionOneInMemoryAndSaveWritesVersionThree(t *testing.T) {
 	}
 
 	future := filepath.Join(dir, "future.store")
-	writeV1Store(t, future, key, h, "5")
+	writeV1Store(t, future, key, h, "6")
 	if _, err := Load(future, key); !errors.Is(err, ErrSchema) {
-		t.Fatalf("version 5 store: got %v, want ErrSchema", err)
+		t.Fatalf("version 6 store: got %v, want ErrSchema", err)
 	}
 }
 
@@ -513,8 +513,8 @@ func TestWriterVersionRoundTripsWithoutSchemaChange(t *testing.T) {
 	if v, err := re.WriterVersion(); err != nil || v != "v1.11.0" {
 		t.Fatalf("writer version after reload %q %v, want v1.11.0", v, err)
 	}
-	if v, err := re.SchemaVersion(); err != nil || v != 4 {
-		t.Fatalf("schema version %d %v, want 4", v, err)
+	if v, err := re.SchemaVersion(); err != nil || v != 5 {
+		t.Fatalf("schema version %d %v, want 5", v, err)
 	}
 }
 
@@ -618,16 +618,16 @@ func TestLoadMigratesVersionTwoAndRecordsABaseline(t *testing.T) {
 	if err != nil || len(recorded) != 3 {
 		t.Fatalf("baseline records %d entries (%v), want 3", len(recorded), err)
 	}
-	if v, _ := st.SchemaVersion(); v != 4 {
-		t.Fatalf("schema version %d, want 4", v)
+	if v, _ := st.SchemaVersion(); v != 5 {
+		t.Fatalf("schema version %d, want 5", v)
 	}
 	re, err := Load(path, key)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer re.Close()
-	if v, _ := re.SchemaVersion(); v != 4 {
-		t.Fatalf("saved schema version %d, want 4", v)
+	if v, _ := re.SchemaVersion(); v != 5 {
+		t.Fatalf("saved schema version %d, want 5", v)
 	}
 	if err := re.Save(); err != nil {
 		t.Fatalf("plain save of a version 3 store with no changes: %v", err)
@@ -1037,7 +1037,7 @@ func decryptedImage(t *testing.T, path string, key []byte) []byte {
 	return plain
 }
 
-func TestLoadMigratesVersionThreeToFour(t *testing.T) {
+func TestLoadMigratesVersionThreeToFive(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "vault.store")
 	st, key := newTestStore(t, dir)
@@ -1064,8 +1064,8 @@ func TestLoadMigratesVersionThreeToFour(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, _ := re.SchemaVersion(); v != 4 {
-		t.Fatalf("in-memory schema version %d, want 4", v)
+	if v, _ := re.SchemaVersion(); v != 5 {
+		t.Fatalf("in-memory schema version %d, want 5", v)
 	}
 	v, ok, err := re.Latest(e.ID)
 	if err != nil || !ok || v.Purged || string(v.Content) != "hi" {
@@ -1087,7 +1087,57 @@ func TestLoadMigratesVersionThreeToFour(t *testing.T) {
 	if err := again.conn.QueryRowContext(bg, "select count(*) from pragma_table_info('versions') where name = 'purged'").Scan(&n); err != nil || n != 1 {
 		t.Fatalf("purged column after save: %d %v", n, err)
 	}
-	if v, _ := again.SchemaVersion(); v != 4 {
-		t.Fatalf("saved schema version %d, want 4", v)
+	if v, _ := again.SchemaVersion(); v != 5 {
+		t.Fatalf("saved schema version %d, want 5", v)
+	}
+}
+
+func TestLoadMigratesVersionFourToFive(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "vault.store")
+	st, key := newTestStore(t, dir)
+	e, err := st.AddEntry("~/.vimrc", 0o644, "", UnknownOwnership)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.AddVersion(e.ID, []byte("set nu"), "np10"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.SaveLogged(logged("add")); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.exec("drop table merged_saves", "update meta set value = '4' where key = 'schema_version'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Save(); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+
+	re, err := Load(path, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := re.SchemaVersion(); v != 5 {
+		t.Fatalf("in-memory schema version %d, want 5", v)
+	}
+	if v, ok, _ := re.Latest(e.ID); !ok || string(v.Content) != "set nu" {
+		t.Fatalf("version after migration %+v", v)
+	}
+	if err := re.Save(); err != nil {
+		t.Fatal(err)
+	}
+	re.Close()
+	again, err := Load(path, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer again.Close()
+	var n int
+	if err := again.conn.QueryRowContext(bg, "select count(*) from sqlite_master where name = 'merged_saves'").Scan(&n); err != nil || n != 1 {
+		t.Fatalf("merged_saves after save: %d %v", n, err)
+	}
+	if v, _ := again.SchemaVersion(); v != 5 {
+		t.Fatalf("saved schema version %d, want 5", v)
 	}
 }
