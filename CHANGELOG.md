@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.101.0 | certgen refuses overwrites and bad names; adds CSR-only, email, show, yes |
 | 0.100.0 | AC146 lockbox merges diverged store copies; plan.md IE16 nod checker scope |
 | 0.99.0 | AC145 lockbox purges removed entries' content; plan.md nod approver idea |
 | 0.98.0 | AC143 lockbox records store change history; AC144 adopt Govna v0.110.0 |

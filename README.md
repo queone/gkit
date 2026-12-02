@@ -12,7 +12,7 @@ Go's tool chain is the ideal way to maintain a set of commonly used CLI utilitie
 
 - [`bak`](cmd/bak/README.md): Create a dated backup copy of a file or directory.
 - [`brew-update`](cmd/brew-update/README.md): Update, upgrade, and clean up Homebrew formulae and casks.
-- [`certgen`](cmd/certgen/README.md): Generate a self-signed TLS certificate, private key, and CSR for a common name.
+- [`certgen`](cmd/certgen/README.md): Generate a private key and CSR, plus a self-signed TLS certificate, for a common name.
 - [`certls`](cmd/certls/README.md): Print the TLS certificate details of a host and port.
 - [`days`](cmd/days/README.md): Count calendar days between dates, or find the date N days away.
 - [`decolor`](cmd/decolor/README.md): Strip shell color escape codes from a file or piped text.

@@ -2,6 +2,32 @@
 
 One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v0.101.0
+
+Added:
+- `certgen -c` writes only a private key and a CSR with no DNS name or placeholder fields,
+  such as for a code-signing certificate.
+- `certgen -e EMAIL` adds an email address to the subject, as Apple's Developer ID request expects.
+- `certgen -s CSR_FILE` shows a CSR's subject, email, DNS names, and key, and checks its signature.
+- `certgen -y` skips the confirmation prompt.
+
+Changed:
+- `certgen` goes to v2.3.0.
+- `certgen` refuses to run when any output file exists, because a second run replaced the only key for an issued certificate.
+- `certgen` removes the files it created when a later write fails.
+- `certgen` refuses a common name that the system cannot use as a file name, such as one with `/`,
+  because a name like `../escape` wrote files into another folder.
+
+Deferred:
+- Importing the key and issued certificate into the login keychain, until Apple can issue a certificate to test with.
+
+Decisions:
+- CSR mode is a `certgen` option, not a separate command.
+- Windows rules also refuse `\ : * ? " < > |` and device names; macOS and Linux keep wildcard names such as `*.example.com`.
+
+Risks:
+- `certgen -c` still leaves the private key as an unencrypted file in the current folder until the keychain step exists.
+
 ## v0.100.0
 
 Added:
