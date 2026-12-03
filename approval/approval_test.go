@@ -414,6 +414,34 @@ func TestNonceDirRefusesAFolderOthersCanWrite(t *testing.T) {
 	}
 }
 
+func TestPrepareCreatesOrChecksTheFolder(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no Unix folder modes")
+	}
+	fresh := filepath.Join(t.TempDir(), "a", "nonces")
+	if err := NonceDir(fresh).Prepare(); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(fresh); err != nil || info.Mode().Perm() != 0o700 {
+		t.Fatalf("new folder: %v %v", info, err)
+	}
+	if err := NonceDir(fresh).Prepare(); err != nil {
+		t.Fatalf("existing 0700 folder: %v", err)
+	}
+	for _, mode := range []os.FileMode{0o770, 0o702} {
+		dir := filepath.Join(t.TempDir(), "nonces")
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(dir, mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := NonceDir(dir).Prepare(); err == nil || !strings.Contains(err.Error(), "chmod 700") {
+			t.Errorf("mode %04o: got %v, want a chmod 700 refusal", mode, err)
+		}
+	}
+}
+
 func TestNewRequestLifetimeIsWholeSeconds(t *testing.T) {
 	for _, frac := range []time.Duration{100 * time.Millisecond, 900 * time.Millisecond} {
 		at := issued.Add(frac)
@@ -509,7 +537,7 @@ func TestPackageDocCarriesTheTrustWarning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(b, []byte("not trusted")) {
-		t.Fatal("approval.go lacks the trust warning")
+	if !bytes.Contains(b, []byte("headline")) || bytes.Contains(b, []byte("key file")) {
+		t.Fatal("approval.go lacks the headline-only trust warning, or still names a key file")
 	}
 }

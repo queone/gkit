@@ -18,9 +18,10 @@ var ErrNoSignature = errors.New("nod wrote no signature")
 // waitDelay bounds how long Ask waits for nod after stopping it.
 const waitDelay = time.Second
 
-// Ask has nod at nodPath sign req with the key in keyFile, by running
-// `nod approve <key-file> <request-file> <signature-file>`, and returns the
-// DER signature. The caller must still run Check on it.
+// Ask has nod at nodPath sign req, by running
+// `nod approve <request-file> <signature-file>`, and returns the DER
+// signature. nod keeps its own key, which only nod's signed app can use.
+// The caller must still run Check on the signature.
 //
 // ctx must have a deadline, because the Touch ID prompt has none: Ask stops
 // nod when ctx ends and then returns ctx.Err() and no signature, even when
@@ -29,7 +30,7 @@ const waitDelay = time.Second
 // say whether a signature is good. nod's output goes to standard error, so
 // the person sees the request it shows. Ask writes the request and the
 // signature in a private temporary folder, which it removes before it returns.
-func Ask(ctx context.Context, nodPath, keyFile string, req Request) ([]byte, error) {
+func Ask(ctx context.Context, nodPath string, req Request) ([]byte, error) {
 	if _, ok := ctx.Deadline(); !ok {
 		return nil, errors.New("approval: Ask needs a context with a deadline, because the Touch ID prompt has none")
 	}
@@ -48,7 +49,7 @@ func Ask(ctx context.Context, nodPath, keyFile string, req Request) ([]byte, err
 		return nil, fmt.Errorf("approval: write request: %w", err)
 	}
 
-	cmd := exec.CommandContext(ctx, nodPath, "approve", keyFile, reqPath, sigPath)
+	cmd := exec.CommandContext(ctx, nodPath, "approve", reqPath, sigPath)
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr
 	cmd.WaitDelay = waitDelay
