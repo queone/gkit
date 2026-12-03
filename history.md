@@ -2,6 +2,15 @@
 
 One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v0.101.1
+
+Changed:
+- `CheckLastSave` returns `SaveInStore` for a save that a logged merge took in,
+  because macfit and attune showed `last save here: lost` on that save's Mac after a merge.
+
+Decisions:
+- `LookupSave` still reads only the store's own save rows; `CheckLastSave` also reads `merged_saves`, as `Divergence` does.
+
 ## v0.101.0
 
 Added:

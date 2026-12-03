@@ -96,3 +96,30 @@ func TestCheckLastSaveOutcomes(t *testing.T) {
 		t.Fatalf("unreadable record: %v", err)
 	}
 }
+
+func TestCheckLastSaveCountsASaveThatAMergeTookIn(t *testing.T) {
+	sp := newSplit(t, "~/.a")
+	path := filepath.Join(t.TempDir(), "state", "last-save-b")
+	_, err := sp.other.AddEntry("~/.b", 0o644, "", UnknownOwnership)
+	must(t, err)
+	onB, err := sp.other.SaveLogged(SaveInfo{Host: "b", Action: "add ~/.b", At: time.Now()})
+	must(t, err)
+	must(t, RecordLastSave(path, onB))
+
+	if _, state, err := sp.this.CheckLastSave(path); err != nil || state != SaveLost {
+		t.Fatalf("before the merge: state %d err %v, want SaveLost", state, err)
+	}
+	if _, err := sp.this.Merge(sp.other, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, state, err := sp.this.CheckLastSave(path); err != nil || state != SaveLost {
+		t.Fatalf("merge not yet saved: state %d err %v, want SaveLost", state, err)
+	}
+	save(t, sp.this, "merge")
+	if _, state, err := sp.this.CheckLastSave(path); err != nil || state != SaveInStore {
+		t.Fatalf("after the merge save: state %d err %v, want SaveInStore", state, err)
+	}
+	if found, _, err := sp.this.LookupSave(onB.ID); err != nil || found {
+		t.Fatalf("LookupSave found a merged save: %v %v", found, err)
+	}
+}

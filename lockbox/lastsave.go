@@ -23,7 +23,7 @@ type SaveState int
 
 const (
 	SaveNone    SaveState = iota // no record for this store
-	SaveInStore                  // the save log holds the record's save
+	SaveInStore                  // the save log holds the record's save, or a logged merge took it in
 	SaveLost                     // the log covers the record's generation but lacks its save
 	SaveTooOld                   // the log is empty or starts after the record's generation
 )
@@ -46,7 +46,9 @@ func RecordLastSave(path string, r SaveRecord) error {
 }
 
 // CheckLastSave reads the last-save record at path and looks its save up in
-// the store's save log.
+// the store's save log. A save that a logged merge took in from another copy
+// counts as in the store, as it does for Divergence, because the store holds
+// its changes.
 func (s *Store) CheckLastSave(path string) (LastSave, SaveState, error) {
 	var rec LastSave
 	b, err := os.ReadFile(path)
@@ -64,6 +66,14 @@ func (s *Store) CheckLastSave(path string) (LastSave, SaveState, error) {
 	case err != nil:
 		return rec, SaveNone, err
 	case found:
+		return rec, SaveInStore, nil
+	}
+	var merged int
+	if err := s.conn.QueryRowContext(bg, "select count(*) from merged_saves where save_id = ?", rec.ID).Scan(&merged); err != nil {
+		return rec, SaveNone, err
+	}
+	switch {
+	case merged > 0:
 		return rec, SaveInStore, nil
 	case oldest == 0 || oldest > rec.Generation:
 		return rec, SaveTooOld, nil

@@ -503,7 +503,9 @@ func (s *Store) historyStart() (gen uint64, ok bool, err error) {
 }
 
 // LookupSave reports whether the save log holds the row with id, and the
-// oldest generation the log still holds, 0 when the log is empty.
+// oldest generation the log still holds, 0 when the log is empty. It reads
+// only this store's own save rows: a save that a merge took in from another
+// copy is not one, though CheckLastSave counts it as in the store.
 func (s *Store) LookupSave(id string) (found bool, oldest uint64, err error) {
 	var n int
 	if err := s.conn.QueryRowContext(bg, "select count(*) from saves where id = ?", id).Scan(&n); err != nil {
