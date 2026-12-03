@@ -2,6 +2,35 @@
 
 One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v0.102.0
+
+Added:
+- `approval`, a public package that builds, asks for, and checks approval requests that nod signs after Touch ID or the login password.
+- `NewRequest` and `Request.Bytes` build a request in nod's format v1 with a fresh 16-byte nonce.
+- `Ask` runs `nod approve` under the caller's deadline and returns the signature.
+- `Check` accepts only a valid signature over the canonical request, unexpired, that matches the expected action, repo,
+  target, and scope, with an unused nonce.
+- `NonceDir` records each used nonce as one file in a folder the caller names.
+- `approval/testdata` holds nod v0.2.0's six signed test vectors.
+
+Deferred:
+- Trusting approvals, until nod binds its key to its code identity, which needs the Apple Developer Program.
+- A command-line checker for guards not written in Go, such as mud's Python guard.
+
+Decisions:
+- nod owns the request format; gkit owns the production checker.
+- `Check` also requires the repo to match, and refuses an `issued_at` more than 60 seconds ahead, as nod does.
+- `Ask` needs a deadline, ignores nod's exit status, and denies when the deadline ends, even when nod wrote a signature.
+- The caller names the nonce folder; `approval` has no default path.
+- Each nonce record is named with the nonce's bytes in lowercase hex, because macOS file names ignore letter case.
+- On macOS and Linux, `NonceDir` refuses a folder that group or other can write, or that another user owns.
+- `NewRequest` takes a lifetime of 1 second to 15 minutes in whole seconds.
+
+Risks:
+- v1 approvals are not trusted authorization: any process that can read nod's key file can get a valid signature.
+- A process running as the same user can delete nonce records and replay an approval.
+- `Ask` is tested only with a fake nod, and the Windows build is not compiled by `./build.sh`.
+
 ## v0.101.2
 
 Changed:

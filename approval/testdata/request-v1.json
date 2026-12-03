@@ -1,0 +1,50 @@
+{
+  "cases" : [
+    {
+      "expected_result" : "valid",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "valid",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"format\":\"nod-request-v1\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"AAECAwQFBgcICQoLDA0ODw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEQCIDm6emPq5Vue5X+3rVyrTXkc41q7f1SK/Q2fWU1ytZPgAiAIctUDFHt4P+k3Mv0OZf7GFNOtUAy/SeTRFBz3+YulHg=="
+    },
+    {
+      "expected_result" : "expired",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "expired",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T09:50:00Z\",\"format\":\"nod-request-v1\",\"issued_at\":\"2026-12-02T09:40:00Z\",\"nonce\":\"EBESExQVFhcYGRobHB0eHw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEUCICGjKR5HuNVAIrr1qKecenNHqSNVfTvU1ZowhXxN0WZjAiEAs//tM122hVNM6RdQPiZR7E9MYTcAJ8LtqjPfW5MZdbM="
+    },
+    {
+      "expected_result" : "wrong-scope",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "wrong-scope",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"format\":\"nod-request-v1\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"ICEiIyQlJicoKSorLC0uLw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-other\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEYCIQC/rAg7i+b/DLQZ8la3sy5Soru6D/h+BaNsVOKfoHQKrwIhAIQlBw3Gjk188tgn7iTVewuOLrZxbdS1dkfbAwiRB6U9"
+    },
+    {
+      "expected_result" : "bad-signature",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "tampered",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"format\":\"nod-request-v1\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"MDEyMzQ1Njc4OTo7PD0-Pw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > put.txt\"}",
+      "signature" : "MEUCIQCH5N1vmryhRWJv6fBtKaCEx/9QWMljfMQli0Grt/uIGwIgLJtdhhd9Bsuojf1UGRM3WbwONWnjDDxFNTmiDu2Y4FI="
+    },
+    {
+      "expected_result" : "bad-signature",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "no-prefix",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"format\":\"nod-request-v1\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"QEFCQ0RFRkdISUpLTE1OTw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEQCIAQJC6uuIg3nN+EbmDrOKHCU+UfBE6K7TNHgF7xef+EMAiAcjVf1iOrsEr6/qrc5zVTdXlBSRuz/2bDjm+8B4y/+xg=="
+    },
+    {
+      "expected_result" : "bad-signature",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "wrong-key",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"format\":\"nod-request-v1\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"UFFSU1RVVldYWVpbXF1eXw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEYCIQCDeuUV6UjzXWViBifEZV0oUcvvfI4fT1z9tv1yt9dYcgIhAPlAvlriMEVFG/43Rj4rGT45CnxYS9y/HY6q69yGVR9p"
+    }
+  ],
+  "check_time" : "2026-12-02T10:05:00Z",
+  "format" : "nod-request-v1",
+  "note" : "Test-only key derived from public text in Tests/NodCoreTests/VectorTests.swift. Never trust it outside tests.",
+  "public_key_pem" : "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAES8HuCUbWbVZi7nH1jecbZziHt3Qg\nCK6TX1inOu03FZM8uD197A8vUWlu0MfYC4p2v9ptgLiffoq2z2sDUBmtLQ==\n-----END PUBLIC KEY-----"
+}

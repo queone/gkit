@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.102.0 | AC147 approval package asks nod for and checks its signed approval requests |
 | 0.101.2 | lockbox merge gives each target and host its own conflict key |
 | 0.101.1 | lockbox CheckLastSave counts a save that a merge took in as in the store |
 | 0.101.0 | certgen refuses overwrites and bad names; adds CSR-only, email, show, yes |
