@@ -559,3 +559,46 @@ func TestMergeRechecksTargetsAfterAKeepThisChoice(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeGivesEachTargetAndHostItsOwnConflictKey(t *testing.T) {
+	pairs := [][2]string{{"a@b", "c"}, {"a", "b@c"}, {"50%", ""}, {"50%25", ""}}
+	sp := newSplit(t, "~/.base")
+	for _, st := range []*Store{sp.this, sp.other} {
+		for _, p := range pairs {
+			_, err := st.AddEntry(p[0], 0o644, p[1], UnknownOwnership)
+			must(t, err)
+		}
+		save(t, st, "add pairs")
+	}
+	res, err := sp.this.Merge(sp.other, nil)
+	if !errors.Is(err, ErrConflicts) || len(res.Conflicts) != len(pairs) {
+		t.Fatalf("want %d target conflicts: %+v %v", len(pairs), res.Conflicts, err)
+	}
+	keys := map[string]string{}
+	for _, c := range res.Conflicts {
+		if prev, dup := keys[c.Key]; dup {
+			t.Fatalf("key %q names both %s and %s@%s", c.Key, prev, c.Target, c.Host)
+		}
+		keys[c.Key] = c.Target + "@" + c.Host
+	}
+	for key, want := range map[string]string{
+		"target a%40b@c":  "a@b@c",
+		"target a@b%40c":  "a@b@c",
+		"target 50%25@":   "50%@",
+		"target 50%2525@": "50%25@",
+	} {
+		if _, ok := keys[key]; !ok {
+			t.Errorf("no conflict has key %q (for %s); keys %v", key, want, keys)
+		}
+	}
+
+	choices := map[string]Side{}
+	for key := range keys {
+		choices[key] = KeepThis
+	}
+	delete(choices, "target a@b%40c")
+	res, err = sp.this.Merge(sp.other, choices)
+	if !errors.Is(err, ErrConflicts) || len(res.Conflicts) != 1 || res.Conflicts[0].Target != "a" || res.Conflicts[0].Host != "b@c" {
+		t.Fatalf("a choice for one pair settled another: %+v %v", res.Conflicts, err)
+	}
+}

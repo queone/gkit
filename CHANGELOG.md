@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.101.2 | lockbox merge gives each target and host its own conflict key |
 | 0.101.1 | lockbox CheckLastSave counts a save that a merge took in as in the store |
 | 0.101.0 | certgen refuses overwrites and bad names; adds CSR-only, email, show, yes |
 | 0.100.0 | AC146 lockbox merges diverged store copies; plan.md IE16 nod checker scope |

@@ -2,6 +2,19 @@
 
 One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v0.101.2
+
+Changed:
+- `Merge` writes `%` as `%25` and `@` as `%40` in the target and host of a `target TARGET@HOST` conflict key,
+  because two pairs, such as `a@b` on `c` and `a` on `b@c`, shared one key, so one choice settled both.
+- `Conflict.Key` documents both key forms.
+
+Decisions:
+- A target and host without `%` or `@` keep the same key, so keys in use today do not change.
+
+Risks:
+- A caller that builds its own key from the target and host, such as macfit's `TARGET@HOST`, keeps the old ambiguity.
+
 ## v0.101.1
 
 Changed:

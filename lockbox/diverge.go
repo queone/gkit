@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -99,7 +100,10 @@ const (
 
 // Conflict is one merge conflict. ThisID is the store entry involved, 0 when
 // none; OtherID is the other copy's entry. Target and Host are where the
-// other copy's entry would land.
+// other copy's entry would land. Key names the conflict in Merge's choices:
+// "entry ID" when both copies changed one entry, or "target TARGET@HOST"
+// when both hold one target and host. In TARGET and HOST, % is written %25
+// and @ is written %40, so each target and host has its own key.
 type Conflict struct {
 	Key     string
 	ThisID  int64
@@ -115,6 +119,15 @@ type MergeResult struct {
 	Applied   []Entry
 	Conflicts []Conflict
 	Merged    []string
+}
+
+// keyEscaper writes % and @ so that the @ in a target key only separates
+// the target from the host.
+var keyEscaper = strings.NewReplacer("%", "%25", "@", "%40")
+
+// targetKey returns the conflict key for a target collision on target and host.
+func targetKey(target, host string) string {
+	return "target " + keyEscaper.Replace(target) + "@" + keyEscaper.Replace(host)
 }
 
 // mergePlan is one other-copy entry to bring into the store. thisID is 0
@@ -262,7 +275,7 @@ func (s *Store) Merge(other *Store, choices map[string]Side) (MergeResult, error
 				kept = append(kept, p)
 				continue
 			}
-			key := fmt.Sprintf("target %s@%s", p.other.Target, p.other.Host)
+			key := targetKey(p.other.Target, p.other.Host)
 			switch choices[key] {
 			case KeepThis:
 				dropped = true
