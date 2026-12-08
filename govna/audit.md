@@ -140,7 +140,9 @@ Note: the executable ends after deterministic comparison and emission. JSON rema
 - Replace canon-zone content above each registered boundary heading.
 - Use the boundary registered in `## Mixed-content boundary registry` for each mixed-content item.
 - Put exactly one blank line between each pair of adjacent IE items in a `plan.md` listed under `### IE items to space`.
-- Keep every other `plan.md` line, each IE item's text, and their order.
+- Bring a `plan.md` listed under `### plan.md layout to conform` to the layout in `govna/development-cycle.md` `## Notes`.
+- Move its `## Product Direction` section body to the end of that section in `arch.md`, created right before `## Conventions` when absent, and drop the stub line `Describe the product direction.` there.
+- Keep every word of `plan.md` and of the moved direction text, each IE item's text, and their order.
 - Run the chosen repository command after all selected sync, migration, and deletion work.
 - Verify each resolved sync target against its applicable rendered canon region.
 - Verify each migration source is absent unless the Director explicitly preserves it.

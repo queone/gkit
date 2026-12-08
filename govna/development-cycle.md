@@ -41,13 +41,20 @@ The lifecycle makes recurring programming checkpoints and their settled context 
 - Keep roadmap decisions and follow-on `IE<N>:` items in `plan.md`.
 - Separate `plan.md` IE items with one blank line.
 - Start each IE item with `- IE<N>: `.
+- Indent each later line of an IE item by two spaces.
+- Place each IE item under `### Deferred` or `### Open` in `## Ideas To Explore`.
+- Place an IE item under `### Deferred` only when the Director defers it.
+- State the Director's reason in each deferred IE item.
+- Keep each `plan.md` line to about 120 characters or fewer.
+- Apply the `govna/build-release.md` `## Release History Format` line-limit exception to `plan.md`.
 - Number IE items sequentially.
-- Write an idea IE as `- IE<N>: <one-liner>`.
+- Write an idea IE as `- IE<N>: <text>`.
 - Hold an idea IE for Director discussion and the AC-ceremony evaluation in `AGENTS.md` `### AC-First Workflow`.
-- Write an AC-pointer IE as `- IE<N>: <one-liner> → govna/ac<N>-<slug>.md`.
+- Write an AC-pointer IE as `- IE<N>: <text> → govna/ac<N>-<slug>.md`, ending the item with its pointer.
+- Keep `→` and its pointer path on one line.
 - Convert an idea IE to an AC-pointer IE when the Director sends it to Draft.
 - Keep the IE number through that conversion.
-- Keep architecture in `arch.md`.
+- Keep architecture and `## Product Direction` in `arch.md`.
 - Remove an IE when rejected, retired, or shipped through its AC pointer.
 - Keep ACs in `govna/ac<N>-<slug>.md`.
 - Mark an unscoped stub in `## Summary`.

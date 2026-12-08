@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.102.1 | AC149 adopt Govna governance files v0.130.0; plan.md canon layout |
 | 0.102.0 | AC147 approval package asks nod for and checks its signed approval requests |
 | 0.101.2 | lockbox merge gives each target and host its own conflict key |
 | 0.101.1 | lockbox CheckLastSave counts a save that a merge took in as in the store |
