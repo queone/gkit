@@ -71,3 +71,12 @@ rules for these items.
   which Go cannot do without cgo or a helper; whether an encrypted PKCS #8 key file is acceptable while waiting for the
   certificate. Until this ships, Keychain Access's Certificate Assistant makes such a CSR with the key already in the
   login keychain.
+
+- IE21: Make `certgen` name its files with underscores instead of spaces, such as `Jane_Doe.key` for the common name
+  `Jane Doe`, because spaces in file names need quoting in every shell command. Keep the spaces in the certificate's
+  subject. Open decisions: whether to replace other characters that need quoting, such as `'` or `&`; whether `-s`
+  still reads an existing file whose name has spaces.
+
+- IE22: Let `certgen` make keys other than its fixed RSA 2048, such as RSA 3072 or 4096, and possibly ECDSA P-256 or
+  P-384, through a new flag. Keep RSA 2048 the default, because Apple's Developer ID certificates need it. Open
+  decisions: which key types and sizes to allow; the flag's name and values; how `-s` shows the key type.
