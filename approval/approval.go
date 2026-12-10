@@ -8,10 +8,13 @@
 // expected action, repo, target, and scope, and a one-time value (nonce) that
 // no earlier approval used.
 //
-// v1 approvals are not trusted authorization yet. Until nod binds its key to
-// its own code identity, any process that can read nod's key file can get a
-// valid signature after showing its own prompt. Treat a v1 approval as a test
-// of the format, not as proof that a person approved a request through nod.
+// A v1 signature proves that nod's signed app got Touch ID or the login
+// password for the request's headline, which nod builds from the action and
+// repo only. Only code signed with the Director's Developer ID team and
+// carrying nod's provisioning profile can use nod's key. It does not prove
+// that the person read the target: a caller can run nod approve itself, and
+// the request fields then print to that caller's terminal. Treat an approval
+// as proof of approval for the headline only.
 package approval
 
 import (

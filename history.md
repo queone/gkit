@@ -2,6 +2,36 @@
 
 One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v0.103.0
+
+Added:
+- `nodgate`, a command-line gate over `approval` for callers not written in Go, such as a Claude Code or Codex hook.
+- `nodgate` builds the request from its flags, asks nod under a deadline equal to the request's expiry,
+  checks the signature against this Mac's pinned public key, and records the nonce.
+- `nodgate` reads `$XDG_CONFIG_HOME/nodgate/nod.pem` and `$XDG_STATE_HOME/nodgate/nonces` by default.
+- `NonceDir.Prepare` checks the nonce folder before nod asks the person, so a bad folder never wastes an approval.
+
+Changed:
+- `Ask(ctx, nodPath, req)` drops its key-file parameter, because nod v0.3.0 keeps its key in the keychain.
+- The trust warning now says a signature proves Touch ID for the request's headline,
+  not that the person read the target.
+- `NonceDir` refuses a folder its owner cannot write or search.
+- `Use` refuses an approval that expired before its nonce record was created,
+  so a record that another process pruned cannot let an approval be used again.
+- `Ask` reads only a regular signature file of at most 4 KiB, and reports a nod that cannot start as an error.
+
+Decisions:
+- `nodgate` exits 0 only on approval and 2 for every other outcome, because a Claude Code hook blocks only on exit 2.
+- `nodgate` takes flags, not a JSON request on standard input.
+- `-t` takes whole seconds from 1s to 15m, and the request's lifetime equals `-t`.
+- `nodgate` stays, though no caller uses it yet, because Claude Code and Codex hooks can call it.
+
+Risks:
+- A hook-side gate stops an agent that errs, not one that attacks on purpose, since the agent keeps its credentials.
+- Another user who can write a parent of a folder chosen with `-n` could replace the nonce folder (accepted).
+- How Codex hooks treat exit codes is unchecked.
+- Whether the Touch ID prompt closes when `nodgate`'s deadline ends is unchecked.
+
 ## v0.102.0
 
 Added:

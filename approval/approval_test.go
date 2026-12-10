@@ -104,6 +104,15 @@ func encode(t *testing.T, r Request) []byte {
 	return b
 }
 
+// The tests run Use at the fixed time now, unless setClock moves it.
+func init() { clock = func() time.Time { return now } }
+
+// setClock makes Use's last expiry check read at until the test ends.
+func setClock(t *testing.T, at time.Time) {
+	t.Cleanup(func() { clock = func() time.Time { return now } })
+	clock = func() time.Time { return at }
+}
+
 func nonceFiles(t *testing.T, dir string) []string {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
@@ -356,8 +365,10 @@ func TestNonceDirRemovesExpiredRecords(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	setClock(t, now.Add(-time.Minute))
 	must(d.Use(old, now.Add(-time.Second), now.Add(-time.Minute)))
 	must(d.Use(live, now.Add(time.Minute), now.Add(-time.Minute)))
+	setClock(t, now)
 	other := filepath.Join(string(d), "notes.txt")
 	must(os.WriteFile(other, []byte("2000-01-01T00:00:00Z\n"), 0o600))
 
@@ -368,6 +379,17 @@ func TestNonceDirRemovesExpiredRecords(t *testing.T) {
 	}
 	if !strings.Contains(files, strings.Repeat("02", 16)) || !strings.Contains(files, "notes.txt") {
 		t.Errorf("a live record or another file was removed: %s", files)
+	}
+}
+
+func TestUseRefusesAnApprovalThatExpiresBeforeItsRecord(t *testing.T) {
+	d := NonceDir(t.TempDir())
+	nonce := base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{4}, 16))
+	// The caller checked expiry at now, then paused past the expiry, when
+	// another process could have pruned an earlier record of this nonce.
+	setClock(t, now.Add(2*time.Minute))
+	if err := d.Use(nonce, now.Add(time.Minute), now); !errors.Is(err, ErrExpired) {
+		t.Fatalf("got %v, want ErrExpired", err)
 	}
 }
 
@@ -410,6 +432,34 @@ func TestNonceDirRefusesAFolderOthersCanWrite(t *testing.T) {
 			t.Errorf("mode %04o: got %v, want a refusal that says chmod 700", mode, err)
 		case !ok && len(nonceFiles(t, dir)) != 0:
 			t.Errorf("mode %04o: a refused folder got a record", mode)
+		}
+	}
+}
+
+func TestPrepareCreatesOrChecksTheFolder(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no Unix folder modes")
+	}
+	fresh := filepath.Join(t.TempDir(), "a", "nonces")
+	if err := NonceDir(fresh).Prepare(); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(fresh); err != nil || info.Mode().Perm() != 0o700 {
+		t.Fatalf("new folder: %v %v", info, err)
+	}
+	if err := NonceDir(fresh).Prepare(); err != nil {
+		t.Fatalf("existing 0700 folder: %v", err)
+	}
+	for _, mode := range []os.FileMode{0o770, 0o702, 0o500} {
+		dir := filepath.Join(t.TempDir(), "nonces")
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(dir, mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := NonceDir(dir).Prepare(); err == nil || !strings.Contains(err.Error(), "chmod 700") {
+			t.Errorf("mode %04o: got %v, want a chmod 700 refusal", mode, err)
 		}
 	}
 }
@@ -509,7 +559,7 @@ func TestPackageDocCarriesTheTrustWarning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(b, []byte("not trusted")) {
-		t.Fatal("approval.go lacks the trust warning")
+	if !bytes.Contains(b, []byte("headline")) || bytes.Contains(b, []byte("key file")) {
+		t.Fatal("approval.go lacks the headline-only trust warning, or still names a key file")
 	}
 }

@@ -71,16 +71,3 @@ rules for these items.
   which Go cannot do without cgo or a helper; whether an encrypted PKCS #8 key file is acceptable while waiting for the
   certificate. Until this ships, Keychain Access's Certificate Assistant makes such a CSR with the key already in the
   login keychain.
-
-- IE19: Trust `approval` approvals once nod binds its key to its code identity, which needs the Apple Developer Program.
-  Pin each Mac's bound nod public key in each caller, since a Secure Enclave key never leaves its Mac; drop the trust
-  warning from `approval` and `arch.md`; add format v2 only if key binding changes the request format; delete nod's
-  `spikes/goverify` once nod no longer needs it.
-
-- IE20: Add a small command-line checker that wraps the `approval` package for callers not written in Go, such as mud's
-  Python agent guard, so every guard can require nod approval while checking stays separate from signing. It builds the
-  request, asks nod under a deadline shorter than the agent harness's hook timeout, checks the signature, request, and
-  expected action, repo, target, and scope, records the nonce, and exits 0 only for a valid approval. Each Mac has its
-  own nod key, so it checks against this Mac's public key. Wait until `approval` ships. Open decisions: its name; flags
-  or a JSON request on standard input; where it reads each Mac's nod public key and its nonce folder, such as a
-  host-bound macfit entry; exit codes and output that fit Claude Code and Codex hooks.

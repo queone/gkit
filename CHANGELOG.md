@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.103.0 | AC148 nodgate requires nod Touch ID approval; approval matches nod v0.3 |
 | 0.102.1 | AC149 adopt Govna governance files v0.130.0; plan.md canon layout |
 | 0.102.0 | AC147 approval package asks nod for and checks its signed approval requests |
 | 0.101.2 | lockbox merge gives each target and host its own conflict key |

@@ -25,6 +25,7 @@ Go's tool chain is the ideal way to maintain a set of commonly used CLI utilitie
 - [`lslan`](cmd/lslan/README.md): List the live hosts on the local network.
 - [`mdv`](cmd/mdv/README.md): View GitHub Flavored Markdown in a browser or write it as HTML.
 - [`namehunt`](cmd/namehunt/README.md): Find free usernames on any site with a predictable profile URL.
+- [`nodgate`](cmd/nodgate/README.md): Ask for the person's approval through nod and check it before a protected action.
 - [`oidctok`](cmd/oidctok/README.md): Exchange a GitHub Actions OIDC token for Azure tokens.
 - [`pgen`](cmd/pgen/README.md): Generate memorable passwords from diceware words.
 - [`pman`](cmd/pman/README.md): Call Microsoft Graph and Azure Resource Manager REST APIs with an azm token.
