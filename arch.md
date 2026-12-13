@@ -26,9 +26,8 @@ Document the system's major components, boundaries, runtime flow, storage model,
 - `AGENTS.md`: base governance contract
 - `plan.md`: prioritized roadmap and approved direction
 - `build.sh`: self-contained build, release-prep, and release tooling
-- `governa/development-cycle.md`: workflow from roadmap through release
-- `governa/ac-template.md`: acceptance-criteria template for new work
-- `governa/build-release.md`: build, test, and release rules
+- `govna/ac-template.md`: acceptance-criteria template for new work
+- `govna/build-release.md`: build, test, and release rules
 
 ## Data And Control Flow
 
