@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.103.2 | AC150 Move shared project files and guides to gavel v0.16.0 |
 | 0.103.1 | Move governance from Govna to gavel v0.11.0 |
 | 0.103.0 | AC148 nodgate requires nod Touch ID approval; approval matches nod v0.3 |
 | 0.102.1 | AC149 adopt Govna governance files v0.130.0; plan.md canon layout |
