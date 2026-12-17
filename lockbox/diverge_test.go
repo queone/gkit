@@ -27,6 +27,7 @@ func copyStore(t *testing.T, src, dst string, key []byte) *Store {
 }
 
 func TestDivergenceFindsTheSharedSaveAndEachSidesSaves(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, key := newTestStore(t, dir)
 	if _, err := st.AddEntry("~/.a", 0o644, "", UnknownOwnership); err != nil {
@@ -160,6 +161,7 @@ func latest(t *testing.T, st *Store, id int64) string {
 }
 
 func TestMergeAppliesChangesMadeOnlyOnTheOtherCopy(t *testing.T) {
+	t.Parallel()
 	sp := newSplit(t, "~/.a", "~/.b", "~/.c", "~/.d")
 	_, err := sp.other.AddVersion(sp.ids["~/.a"], []byte("a-other"), "np11")
 	must(t, err)
@@ -199,6 +201,7 @@ func TestMergeAppliesChangesMadeOnlyOnTheOtherCopy(t *testing.T) {
 }
 
 func TestMergeGivesTheOtherCopysNewEntriesFreshIDs(t *testing.T) {
+	t.Parallel()
 	sp := newSplit(t, "~/.a")
 	mine, err := sp.this.AddEntry("~/.x", 0o644, "", UnknownOwnership)
 	must(t, err)
@@ -224,6 +227,7 @@ func TestMergeGivesTheOtherCopysNewEntriesFreshIDs(t *testing.T) {
 }
 
 func TestMergeReportsAnEntryChangedOnBothCopies(t *testing.T) {
+	t.Parallel()
 	for _, choice := range []Side{0, KeepThis, KeepOther} {
 		sp := newSplit(t, "~/.a", "~/.same")
 		a := sp.ids["~/.a"]
@@ -279,6 +283,7 @@ func TestMergeReportsAnEntryChangedOnBothCopies(t *testing.T) {
 }
 
 func TestMergeResolvesBothCopiesAddingOneTarget(t *testing.T) {
+	t.Parallel()
 	for _, choice := range []Side{0, KeepThis, KeepOther} {
 		sp := newSplit(t, "~/.a")
 		mine, err := sp.this.AddEntry("~/.z", 0o644, "", UnknownOwnership)
@@ -318,6 +323,7 @@ func TestMergeResolvesBothCopiesAddingOneTarget(t *testing.T) {
 }
 
 func TestMergeResolvesARenameOntoAHeldTarget(t *testing.T) {
+	t.Parallel()
 	for _, choice := range []Side{0, KeepThis, KeepOther} {
 		sp := newSplit(t, "~/.c")
 		c := sp.ids["~/.c"]
@@ -353,6 +359,7 @@ func TestMergeResolvesARenameOntoAHeldTarget(t *testing.T) {
 }
 
 func TestMergeHandlesEntriesThatTradeTargets(t *testing.T) {
+	t.Parallel()
 	sp := newSplit(t, "~/.p", "~/.q")
 	p, q := sp.ids["~/.p"], sp.ids["~/.q"]
 	must(t, sp.other.SetTarget(p, "~/.tmp"))
@@ -371,6 +378,7 @@ func TestMergeHandlesEntriesThatTradeTargets(t *testing.T) {
 }
 
 func TestMergeLetsAPurgeWin(t *testing.T) {
+	t.Parallel()
 	for _, choice := range []Side{KeepThis, KeepOther} {
 		sp := newSplit(t, "~/.a", "~/.b")
 		a, b := sp.ids["~/.a"], sp.ids["~/.b"]
@@ -411,6 +419,7 @@ func TestMergeLetsAPurgeWin(t *testing.T) {
 }
 
 func TestMergeIsRecordedAndHappensOnce(t *testing.T) {
+	t.Parallel()
 	sp := newSplit(t, "~/.a")
 	_, err := sp.other.AddVersion(sp.ids["~/.a"], []byte("a2"), "np11")
 	must(t, err)
@@ -448,6 +457,7 @@ func TestMergeIsRecordedAndHappensOnce(t *testing.T) {
 }
 
 func TestMergeRefusesUnrelatedOrPreHistoryCopies(t *testing.T) {
+	t.Parallel()
 	sp := newSplit(t, "~/.a")
 	other, _ := newTestStore(t, t.TempDir())
 	defer other.Close()
@@ -478,6 +488,7 @@ func TestMergeRefusesUnrelatedOrPreHistoryCopies(t *testing.T) {
 }
 
 func TestMergeAddsAnEntryTheOtherCopyAddedAndPurgedAsPurged(t *testing.T) {
+	t.Parallel()
 	sp := newSplit(t, "~/.a")
 	e, err := sp.other.AddEntry("~/.leak", 0o600, "", UnknownOwnership)
 	must(t, err)
@@ -503,6 +514,7 @@ func TestMergeAddsAnEntryTheOtherCopyAddedAndPurgedAsPurged(t *testing.T) {
 }
 
 func TestMergeRechecksTargetsAfterAKeepThisChoice(t *testing.T) {
+	t.Parallel()
 	setup := func() (split, int64, int64, int64) {
 		sp := newSplit(t, "~/.x", "~/.y")
 		x, y := sp.ids["~/.x"], sp.ids["~/.y"]
@@ -561,6 +573,7 @@ func TestMergeRechecksTargetsAfterAKeepThisChoice(t *testing.T) {
 }
 
 func TestMergeGivesEachTargetAndHostItsOwnConflictKey(t *testing.T) {
+	t.Parallel()
 	pairs := [][2]string{{"a@b", "c"}, {"a", "b@c"}, {"50%", ""}, {"50%25", ""}}
 	sp := newSplit(t, "~/.base")
 	for _, st := range []*Store{sp.this, sp.other} {

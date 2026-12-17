@@ -20,6 +20,7 @@ func (f roundTripperFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 func TestBuildRequest(t *testing.T) {
+	t.Parallel()
 	req, err := buildRequest(param, defaultClientOption)
 	if err != nil {
 		t.Fatal(err)
@@ -31,6 +32,7 @@ func TestBuildRequest(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables buildHTTPClient, buildSearchURL
 func TestSearchWithOptionMockedServer(t *testing.T) {
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got := r.Header.Get("Referrer"); got != "https://ref.example" {
@@ -87,6 +89,7 @@ func TestSearchWithOptionMockedServer(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variable buildHTTPClient
 func TestSearchWithOptionRequestError(t *testing.T) {
 	origBuildHTTPClient := buildHTTPClient
 	buildHTTPClient = func(opt *ClientOption) *http.Client {
@@ -108,6 +111,7 @@ func TestSearchWithOptionRequestError(t *testing.T) {
 }
 
 func TestNewSearchParamEmpty(t *testing.T) {
+	t.Parallel()
 	_, err := NewSearchParam("   ")
 	if err == nil {
 		t.Fatal("expected error for empty query")
@@ -115,6 +119,7 @@ func TestNewSearchParamEmpty(t *testing.T) {
 }
 
 func TestExtractLinkMissingUddg(t *testing.T) {
+	t.Parallel()
 	if got := extractLink("//duckduckgo.com/l/?rut=something"); got != "" {
 		t.Fatalf("extractLink() = %q, want empty", got)
 	}

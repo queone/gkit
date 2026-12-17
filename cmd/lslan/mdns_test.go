@@ -56,6 +56,7 @@ func mdnsResponder(t *testing.T, names, models map[string]string) string {
 }
 
 func TestMDNSLookupNamesAndModels(t *testing.T) {
+	t.Parallel()
 	group := mdnsResponder(t,
 		map[string]string{"7.0.0.10.in-addr.arpa.": "np17.local.", "8.0.0.10.in-addr.arpa.": "Denon-AVR.local."},
 		map[string]string{"np17._device-info._tcp.local.": "iPhone15,2", "stray._device-info._tcp.local.": "Mac1,1"})
@@ -76,6 +77,7 @@ func TestMDNSLookupNamesAndModels(t *testing.T) {
 }
 
 func TestMDNSLookupReturnsEmptyWithinTheWait(t *testing.T) {
+	t.Parallel()
 	silent, err := net.ListenPacket("udp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

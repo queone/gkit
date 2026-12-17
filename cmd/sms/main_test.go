@@ -43,6 +43,7 @@ func withCleanHome(t *testing.T) string {
 	return home
 }
 
+//gavel:serial sets environment variables
 func TestXDGConfigDirHonorsAbsoluteEnvVar(t *testing.T) {
 	home := withCleanHome(t)
 	abs := filepath.Join(home, "custom-xdg")
@@ -57,6 +58,7 @@ func TestXDGConfigDirHonorsAbsoluteEnvVar(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestXDGConfigDirIgnoresRelativeEnvVar(t *testing.T) {
 	home := withCleanHome(t)
 	t.Setenv("XDG_CONFIG_HOME", "relative/path")
@@ -71,6 +73,7 @@ func TestXDGConfigDirIgnoresRelativeEnvVar(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestXDGConfigDirFallsBackWhenUnset(t *testing.T) {
 	home := withCleanHome(t)
 
@@ -84,6 +87,7 @@ func TestXDGConfigDirFallsBackWhenUnset(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestConfigPathResolvesNewLocation(t *testing.T) {
 	home := withCleanHome(t)
 
@@ -97,6 +101,7 @@ func TestConfigPathResolvesNewLocation(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables; replaces os.Stderr
 func TestMigrationFromLegacyPath(t *testing.T) {
 	home := withCleanHome(t)
 	oldPath := filepath.Join(home, ".smsrc")
@@ -138,6 +143,7 @@ func TestMigrationFromLegacyPath(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables; replaces os.Stderr
 func TestMigrationSkippedWhenBothExist(t *testing.T) {
 	home := withCleanHome(t)
 	oldPath := filepath.Join(home, ".smsrc")
@@ -176,6 +182,7 @@ func TestMigrationSkippedWhenBothExist(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables; replaces os.Stderr
 func TestMigrationSkippedForSymlink(t *testing.T) {
 	home := withCleanHome(t)
 	target := filepath.Join(home, "actual-config")
@@ -206,6 +213,7 @@ func TestMigrationSkippedForSymlink(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables; replaces os.Stderr
 func TestColdStartNoFiles(t *testing.T) {
 	withCleanHome(t)
 
@@ -220,6 +228,7 @@ func TestColdStartNoFiles(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCreateSkeletonWritesNewPath(t *testing.T) {
 	home := withCleanHome(t)
 
@@ -241,6 +250,7 @@ func TestCreateSkeletonWritesNewPath(t *testing.T) {
 }
 
 func TestUsageTextMentionsNewPath(t *testing.T) {
+	t.Parallel()
 	got := usageText()
 	if !strings.Contains(got, "~/.config/sms/config.ini") {
 		t.Errorf("usageText missing new path; got:\n%s", got)

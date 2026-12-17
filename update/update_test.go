@@ -90,6 +90,7 @@ func setup(t *testing.T, p *fakeProxy) (Options, *clock) {
 	}, clk
 }
 
+//gavel:serial sets environment variables
 func TestCheckWithinIntervalAnswersFromCache(t *testing.T) {
 	p := newFakeProxy(t, "v1.3.0")
 	o, clk := setup(t, p)
@@ -109,6 +110,7 @@ func TestCheckWithinIntervalAnswersFromCache(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckAfterIntervalAsksProxyOnceAndRewritesCache(t *testing.T) {
 	p := newFakeProxy(t, "v1.2.0")
 	o, clk := setup(t, p)
@@ -141,6 +143,7 @@ func TestCheckAfterIntervalAsksProxyOnceAndRewritesCache(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckEscapesUppercaseModulePath(t *testing.T) {
 	p := newFakeProxy(t, "v1.3.0")
 	o, _ := setup(t, p)
@@ -153,6 +156,7 @@ func TestCheckEscapesUppercaseModulePath(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckReportsNoUpdateForSameOlderOrUnusableVersions(t *testing.T) {
 	for _, tc := range []struct{ proxy, latest string }{
 		{"v1.2.0", "v1.2.0"},
@@ -175,6 +179,7 @@ func TestCheckReportsNoUpdateForSameOlderOrUnusableVersions(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckSkipsWithoutRequest(t *testing.T) {
 	for _, tc := range []struct {
 		name, noCheck, goproxy, current string
@@ -206,6 +211,7 @@ func TestCheckSkipsWithoutRequest(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckTimesOutThenWaitsAnHourKeepingLastGoodVersion(t *testing.T) {
 	p := newFakeProxy(t, "v1.3.0")
 	o, clk := setup(t, p)
@@ -255,6 +261,7 @@ func readCacheFile(t *testing.T, path string) cache {
 	return c
 }
 
+//gavel:serial sets environment variables
 func TestCheckAfterUpgradeAsksProxyAgain(t *testing.T) {
 	p := newFakeProxy(t, "v0.46.0")
 	o, clk := setup(t, p)
@@ -280,6 +287,7 @@ func TestCheckAfterUpgradeAsksProxyAgain(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckAfterUpgradeIgnoresFailureOfOlderVersion(t *testing.T) {
 	p := newFakeProxy(t, "v0.47.0")
 	o, clk := setup(t, p)
@@ -303,6 +311,7 @@ func TestCheckAfterUpgradeIgnoresFailureOfOlderVersion(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckAfterUpgradeKeepsItsOwnFailure(t *testing.T) {
 	p := newFakeProxy(t, "v0.46.0")
 	o, clk := setup(t, p)
@@ -329,6 +338,7 @@ func TestCheckAfterUpgradeKeepsItsOwnFailure(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckUnderOlderVersionReusesNewerCache(t *testing.T) {
 	p := newFakeProxy(t, "v0.47.0")
 	o, clk := setup(t, p)
@@ -351,6 +361,7 @@ func TestCheckUnderOlderVersionReusesNewerCache(t *testing.T) {
 }
 
 func TestNewer(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		a, b string
 		want bool
@@ -376,6 +387,7 @@ func TestNewer(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCacheModesAndCacheDir(t *testing.T) {
 	p := newFakeProxy(t, "v1.3.0")
 	o, _ := setup(t, p)
@@ -418,6 +430,7 @@ func TestCacheModesAndCacheDir(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestOptionsProxyReplacesGOPROXY(t *testing.T) {
 	p := newFakeProxy(t, "v1.3.0")
 	o, _ := setup(t, p)
@@ -432,6 +445,7 @@ func TestOptionsProxyReplacesGOPROXY(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckTreatsUnusableCacheAsStale(t *testing.T) {
 	now := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 	for _, tc := range []struct{ name, content string }{
@@ -462,6 +476,7 @@ func TestCheckTreatsUnusableCacheAsStale(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestCheckRejectsOversizedReply(t *testing.T) {
 	p := newFakeProxy(t, "v1.3.0")
 	o, _ := setup(t, p)

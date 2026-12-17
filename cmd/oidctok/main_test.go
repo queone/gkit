@@ -159,6 +159,7 @@ func assertNoSecrets(t *testing.T, r result, f *fakeIssuer) {
 }
 
 func TestExchangeWritesBothTokensToGithubEnv(t *testing.T) {
+	t.Parallel()
 	f := newFakeIssuer(t)
 	vars := map[string]string{"GITHUB_ENV": filepath.Join(t.TempDir(), "github_env")}
 	r := runWith(t, f, vars)
@@ -202,6 +203,7 @@ func TestExchangeWritesBothTokensToGithubEnv(t *testing.T) {
 }
 
 func TestMissingVariableFailsBeforeAnyRequest(t *testing.T) {
+	t.Parallel()
 	for _, name := range requiredVars {
 		f := newFakeIssuer(t)
 		vars := map[string]string{name: "", "GITHUB_ENV": filepath.Join(t.TempDir(), "github_env")}
@@ -223,6 +225,7 @@ func TestMissingVariableFailsBeforeAnyRequest(t *testing.T) {
 }
 
 func TestTokenEndpointErrorIsReportedTruncated(t *testing.T) {
+	t.Parallel()
 	f := newFakeIssuer(t)
 	f.failScope = "https://management.azure.com/.default"
 	f.failDesc = strings.Repeat("d", 2000)
@@ -247,6 +250,7 @@ func TestTokenEndpointErrorIsReportedTruncated(t *testing.T) {
 }
 
 func TestIssuerFailureIsReported(t *testing.T) {
+	t.Parallel()
 	f := newFakeIssuer(t)
 	f.issuerStatus = http.StatusUnauthorized
 	r := runWith(t, f, nil)
@@ -260,6 +264,7 @@ func TestIssuerFailureIsReported(t *testing.T) {
 }
 
 func TestRejectsPlainHTTPEndpoints(t *testing.T) {
+	t.Parallel()
 	f := newFakeIssuer(t)
 	r := runWith(t, f, map[string]string{"ACTIONS_ID_TOKEN_REQUEST_URL": "http://issuer.example/token"})
 	if r.code != 1 || !strings.Contains(r.stderr, "must be an https URL") || f.requests() != 0 {
@@ -271,6 +276,7 @@ func TestRejectsPlainHTTPEndpoints(t *testing.T) {
 }
 
 func TestAudienceFlagOverridesDefault(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"-a", "api://custom"}, {"--audience", "api://custom"}, {"--audience=api://custom"}} {
 		f := newFakeIssuer(t)
 		if r := runWith(t, f, nil, args...); r.code != 0 {
@@ -287,6 +293,7 @@ func TestAudienceFlagOverridesDefault(t *testing.T) {
 }
 
 func TestDecodeClaimsParsesPayloadAndRejectsMalformed(t *testing.T) {
+	t.Parallel()
 	claims, err := decodeClaims(fakeJWT(t, map[string]any{"sub": "x", "exp": 5}))
 	if err != nil || claims["sub"] != "x" || claims["exp"] != float64(5) {
 		t.Errorf("decodeClaims = %v, %v", claims, err)
@@ -299,6 +306,7 @@ func TestDecodeClaimsParsesPayloadAndRejectsMalformed(t *testing.T) {
 }
 
 func TestPrintClaimsFormatsTimestampsAndSortsKeys(t *testing.T) {
+	t.Parallel()
 	var b bytes.Buffer
 	printClaims(&b, map[string]any{"sub": "s", "aud": "a", "iat": float64(1757396400), "zzz": true, "exp": "not-a-number"})
 	got := color.ClearCode(b.String())
@@ -309,6 +317,7 @@ func TestPrintClaimsFormatsTimestampsAndSortsKeys(t *testing.T) {
 }
 
 func TestHintMasksSecrets(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{"": "******", "abc": "******", "abcd": "******", "abcde": "abcd******", reqToken: "reqt******"}
 	for in, want := range cases {
 		if got := hint(in); got != want {
@@ -318,6 +327,7 @@ func TestHintMasksSecrets(t *testing.T) {
 }
 
 func TestVersionHelpAndBadArgs(t *testing.T) {
+	t.Parallel()
 	f := newFakeIssuer(t)
 	if r := runWith(t, f, nil, "-v"); r.code != 0 || r.stdout != "oidctok v"+programVersion+"\n" {
 		t.Errorf("-v: exit %d stdout %q", r.code, r.stdout)
@@ -338,6 +348,7 @@ func TestVersionHelpAndBadArgs(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

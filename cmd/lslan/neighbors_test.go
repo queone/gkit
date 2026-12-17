@@ -8,6 +8,7 @@ import (
 )
 
 func TestARPTableParsingSkipsIncompleteAndPadsOctets(t *testing.T) {
+	t.Parallel()
 	text := "? (192.168.12.1) at 8c:3b:ad:d5:9:81 on en0 ifscope [ethernet]\n" +
 		"? (192.168.12.55) at (incomplete) on en0 ifscope [ethernet]\n" +
 		"? (192.168.12.234) at A4:CF:12:9:AB:CD on en0 ifscope [ethernet]\n"
@@ -19,6 +20,7 @@ func TestARPTableParsingSkipsIncompleteAndPadsOctets(t *testing.T) {
 }
 
 func TestProcNetARPKeepsCompleteEntries(t *testing.T) {
+	t.Parallel()
 	text := "IP address       HW type     Flags       HW address            Mask     Device\n" +
 		"192.168.0.50     0x1         0x2         00:50:BF:25:68:F3     *        eth0\n" +
 		"192.168.0.250    0x1         0x0         00:00:00:00:00:00     *        eth0\n" +
@@ -31,6 +33,7 @@ func TestProcNetARPKeepsCompleteEntries(t *testing.T) {
 }
 
 func TestNeighborTablePicksTheReaderForTheOS(t *testing.T) {
+	t.Parallel()
 	var ran, read string
 	run := func(name string, args ...string) ([]byte, error) {
 		ran = name + " " + strings.Join(args, " ")
@@ -61,6 +64,7 @@ func TestNeighborTablePicksTheReaderForTheOS(t *testing.T) {
 }
 
 func TestNormalizeMACRejectsMalformedAndZero(t *testing.T) {
+	t.Parallel()
 	for _, bad := range []string{"", "0:0:0:0:0:0", "aa:bb:cc", "zz:11:22:33:44:55", "aaa:11:22:33:44:55"} {
 		if mac, ok := normalizeMAC(bad); ok {
 			t.Errorf("normalizeMAC(%q) = %q, want rejection", bad, mac)

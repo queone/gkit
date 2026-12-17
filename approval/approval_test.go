@@ -130,6 +130,7 @@ func nonceFiles(t *testing.T, dir string) []string {
 }
 
 func TestVectorsGiveTheirExpectedResults(t *testing.T) {
+	t.Parallel()
 	v := loadVectors(t)
 	key, err := ParsePublicKey([]byte(v.PublicKeyPEM))
 	if err != nil {
@@ -167,6 +168,7 @@ func TestVectorsGiveTheirExpectedResults(t *testing.T) {
 }
 
 func TestCanonicalFormIsRequired(t *testing.T) {
+	t.Parallel()
 	v := loadVectors(t)
 	var valid string
 	for _, c := range v.Cases {
@@ -207,6 +209,7 @@ func TestCanonicalFormIsRequired(t *testing.T) {
 }
 
 func TestEveryFieldRuleIsChecked(t *testing.T) {
+	t.Parallel()
 	k := testKey(t)
 	trailing := base64.RawURLEncoding.EncodeToString(make([]byte, 16))
 	trailing = trailing[:len(trailing)-1] + "B" // the unused low bits are no longer zero
@@ -259,6 +262,7 @@ func TestEveryFieldRuleIsChecked(t *testing.T) {
 }
 
 func TestIssuedAtMayBeAtMostAMinuteAhead(t *testing.T) {
+	t.Parallel()
 	k := testKey(t)
 	for ahead, ok := range map[time.Duration]bool{60 * time.Second: true, 61 * time.Second: false} {
 		r := base()
@@ -273,6 +277,7 @@ func TestIssuedAtMayBeAtMostAMinuteAhead(t *testing.T) {
 }
 
 func TestEachExpectedFieldMustMatch(t *testing.T) {
+	t.Parallel()
 	k := testKey(t)
 	raw := encode(t, base())
 	sig := sign(t, k, raw)
@@ -295,6 +300,7 @@ func TestEachExpectedFieldMustMatch(t *testing.T) {
 }
 
 func TestANonceWorksOnce(t *testing.T) {
+	t.Parallel()
 	k := testKey(t)
 	dir := filepath.Join(t.TempDir(), "nonces")
 	raw := encode(t, base())
@@ -332,6 +338,7 @@ func TestANonceWorksOnce(t *testing.T) {
 }
 
 func TestNonceDirUseIsAtomic(t *testing.T) {
+	t.Parallel()
 	d := NonceDir(t.TempDir())
 	nonce := base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{7}, 16))
 	var wg sync.WaitGroup
@@ -355,6 +362,7 @@ func TestNonceDirUseIsAtomic(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variable clock
 func TestNonceDirRemovesExpiredRecords(t *testing.T) {
 	d := NonceDir(t.TempDir())
 	old := base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{1}, 16))
@@ -382,6 +390,7 @@ func TestNonceDirRemovesExpiredRecords(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variable clock
 func TestUseRefusesAnApprovalThatExpiresBeforeItsRecord(t *testing.T) {
 	d := NonceDir(t.TempDir())
 	nonce := base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{4}, 16))
@@ -394,6 +403,7 @@ func TestUseRefusesAnApprovalThatExpiresBeforeItsRecord(t *testing.T) {
 }
 
 func TestNonceDirRefusesNoncesThatAreNotCanonical(t *testing.T) {
+	t.Parallel()
 	parent := t.TempDir()
 	d := NonceDir(filepath.Join(parent, "nonces"))
 	for _, nonce := range []string{
@@ -412,6 +422,7 @@ func TestNonceDirRefusesNoncesThatAreNotCanonical(t *testing.T) {
 }
 
 func TestNonceDirRefusesAFolderOthersCanWrite(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no Unix folder modes")
 	}
@@ -437,6 +448,7 @@ func TestNonceDirRefusesAFolderOthersCanWrite(t *testing.T) {
 }
 
 func TestPrepareCreatesOrChecksTheFolder(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no Unix folder modes")
 	}
@@ -465,6 +477,7 @@ func TestPrepareCreatesOrChecksTheFolder(t *testing.T) {
 }
 
 func TestNewRequestLifetimeIsWholeSeconds(t *testing.T) {
+	t.Parallel()
 	for _, frac := range []time.Duration{100 * time.Millisecond, 900 * time.Millisecond} {
 		at := issued.Add(frac)
 		r, err := NewRequest(Release, "a/b", "t", "s", "", at, 1500*time.Millisecond)
@@ -481,6 +494,7 @@ func TestNewRequestLifetimeIsWholeSeconds(t *testing.T) {
 }
 
 func TestNewRequestBuildsAValidRequest(t *testing.T) {
+	t.Parallel()
 	k := testKey(t)
 	at := time.Date(2026, 12, 2, 5, 0, 0, 123456789, time.FixedZone("EST", -5*3600))
 	r, err := NewRequest(Release, "queone/gkit", "./build.sh v1.0.0", "release-1", "", at, 10*time.Minute+500*time.Millisecond)
@@ -525,6 +539,7 @@ func TestNewRequestBuildsAValidRequest(t *testing.T) {
 }
 
 func TestParsePublicKeyAcceptsOnlyP256(t *testing.T) {
+	t.Parallel()
 	if _, err := ParsePublicKey([]byte(loadVectors(t).PublicKeyPEM)); err != nil {
 		t.Fatalf("vector key: %v", err)
 	}
@@ -555,6 +570,7 @@ func TestParsePublicKeyAcceptsOnlyP256(t *testing.T) {
 }
 
 func TestPackageDocCarriesTheTrustWarning(t *testing.T) {
+	t.Parallel()
 	b, err := os.ReadFile("approval.go")
 	if err != nil {
 		t.Fatal(err)

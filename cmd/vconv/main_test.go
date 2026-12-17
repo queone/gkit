@@ -45,6 +45,7 @@ func touch(t *testing.T, name string) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variable transcode
 func TestConvertBuildsFfmpegArgumentsForWebm(t *testing.T) {
 	calls := stubTranscode(t)
 	t.Chdir(t.TempDir())
@@ -62,6 +63,7 @@ func TestConvertBuildsFfmpegArgumentsForWebm(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variable transcode
 func TestConvertRefusesExistingOutput(t *testing.T) {
 	calls := stubTranscode(t)
 	t.Chdir(t.TempDir())
@@ -76,6 +78,7 @@ func TestConvertRefusesExistingOutput(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variable transcode
 func TestConvertRejectsMissingInput(t *testing.T) {
 	stubTranscode(t)
 	t.Chdir(t.TempDir())
@@ -85,6 +88,7 @@ func TestConvertRejectsMissingInput(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variable transcode
 func TestConvertRejectsMp4Input(t *testing.T) {
 	calls := stubTranscode(t)
 	t.Chdir(t.TempDir())
@@ -95,6 +99,7 @@ func TestConvertRejectsMp4Input(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variable transcode
 func TestConvertReportsTranscodeFailure(t *testing.T) {
 	restore := transcode
 	t.Cleanup(func() { transcode = restore })
@@ -108,6 +113,7 @@ func TestConvertReportsTranscodeFailure(t *testing.T) {
 }
 
 func TestVersionHelpAndBadFlags(t *testing.T) {
+	t.Parallel()
 	if r := runWith(t, "-v"); r.code != 0 || r.stdout != "vconv v"+programVersion+"\n" {
 		t.Errorf("-v: exit %d stdout %q", r.code, r.stdout)
 	}
@@ -131,6 +137,7 @@ func TestVersionHelpAndBadFlags(t *testing.T) {
 }
 
 func TestOutputPathReplacesExtension(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"clip.webm":     "clip.mp4",
 		"dir/talk.mkv":  "dir/talk.mp4",
@@ -148,6 +155,7 @@ func TestOutputPathReplacesExtension(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

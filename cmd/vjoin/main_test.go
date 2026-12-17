@@ -13,6 +13,7 @@ import (
 )
 
 func TestFFmpegArgsOrientationCombinations(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name                          string
 		firstVertical, secondVertical bool
@@ -75,6 +76,7 @@ func TestFFmpegArgsOrientationCombinations(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables outputExists, runFFmpeg, runFFprobe
 func TestRunJoinsAndPreservesStreams(t *testing.T) {
 	restoreFakes(t)
 	outputExists = func(string) (bool, error) { return false, nil }
@@ -106,6 +108,7 @@ func TestRunJoinsAndPreservesStreams(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables outputExists, runFFmpeg, runFFprobe
 func TestProbeArgumentsAndStreams(t *testing.T) {
 	restoreFakes(t)
 	var calls [][]string
@@ -137,6 +140,7 @@ func TestProbeArgumentsAndStreams(t *testing.T) {
 }
 
 func TestOrientationClassification(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name          string
 		width, height int
@@ -159,6 +163,7 @@ func TestOrientationClassification(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables outputExists, runFFmpeg, runFFprobe
 func TestProbeUsesRotationMetadata(t *testing.T) {
 	for _, tc := range []struct {
 		name, video string
@@ -185,6 +190,7 @@ func TestProbeUsesRotationMetadata(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables outputExists, runFFmpeg, runFFprobe
 func TestProbeRequiresVideoAndAudio(t *testing.T) {
 	for _, tc := range []struct {
 		name, body, missing string
@@ -203,6 +209,7 @@ func TestProbeRequiresVideoAndAudio(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables outputExists, runFFmpeg, runFFprobe
 func TestExistingOutputStopsBeforeTools(t *testing.T) {
 	restoreFakes(t)
 	outputExists = func(string) (bool, error) { return true, nil }
@@ -219,6 +226,7 @@ func TestExistingOutputStopsBeforeTools(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables outputExists, runFFmpeg, runFFprobe
 func TestHelpAliases(t *testing.T) {
 	for _, args := range [][]string{nil, {"-h"}, {"-?"}, {"--help"}} {
 		t.Run(strings.Join(args, "_"), func(t *testing.T) {
@@ -237,6 +245,7 @@ func TestHelpAliases(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables outputExists, runFFmpeg, runFFprobe
 func TestVersionAliases(t *testing.T) {
 	for _, flag := range []string{"-v", "--version"} {
 		t.Run(flag, func(t *testing.T) {
@@ -256,6 +265,7 @@ func TestVersionAliases(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables outputExists, runFFmpeg, runFFprobe
 func TestInvalidCLIStopsBeforeTools(t *testing.T) {
 	for _, args := range [][]string{{"--bad"}, {"one.mp4"}, {"one.mp4", "two.mp4", "three.mp4"}} {
 		t.Run(strings.Join(args, "_"), func(t *testing.T) {
@@ -269,6 +279,7 @@ func TestInvalidCLIStopsBeforeTools(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables outputExists, runFFmpeg, runFFprobe
 func TestToolErrors(t *testing.T) {
 	t.Run("ffprobe missing", func(t *testing.T) {
 		restoreFakes(t)
@@ -315,6 +326,7 @@ func TestToolErrors(t *testing.T) {
 }
 
 func TestDocumentation(t *testing.T) {
+	t.Parallel()
 	utility := readTestFile(t, "README.md")
 	for _, want := range []string{
 		"refuses to overwrite",
@@ -341,6 +353,7 @@ func TestDocumentation(t *testing.T) {
 }
 
 func TestProgramVersion(t *testing.T) {
+	t.Parallel()
 	if programVersion != "0.3.0" {
 		t.Errorf("programVersion = %q, want 0.3.0", programVersion)
 	}
@@ -381,6 +394,7 @@ func readTestFile(t *testing.T, path string) string {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

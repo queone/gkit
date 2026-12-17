@@ -51,6 +51,7 @@ func checkReadme(path string) error {
 }
 
 func TestEveryUtilityHasAReadmeWithWhy(t *testing.T) {
+	t.Parallel()
 	dirs, err := filepath.Glob("cmd/*")
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +70,7 @@ func TestEveryUtilityHasAReadmeWithWhy(t *testing.T) {
 }
 
 func TestCheckReadmeRules(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	for _, tc := range []struct {
 		name, text string

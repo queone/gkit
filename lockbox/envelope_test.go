@@ -34,6 +34,7 @@ func mustKey(t *testing.T) []byte {
 }
 
 func TestSealOpenRoundTripAndEveryByteFlipFails(t *testing.T) {
+	t.Parallel()
 	key := mustKey(t)
 	h := newTestHeader(t, key, "pw")
 	plain := []byte("sqlite bytes stand-in")
@@ -61,6 +62,7 @@ func TestSealOpenRoundTripAndEveryByteFlipFails(t *testing.T) {
 }
 
 func TestKeyRecoveryWithPassphrase(t *testing.T) {
+	t.Parallel()
 	key := mustKey(t)
 	h := newTestHeader(t, key, "correct horse")
 	file, err := Seal(h, key, []byte("x"))
@@ -88,6 +90,7 @@ func TestKeyRecoveryWithPassphrase(t *testing.T) {
 }
 
 func TestParseHeaderRejectsForeignFiles(t *testing.T) {
+	t.Parallel()
 	if _, err := ParseHeader([]byte("hello")); !errors.Is(err, ErrFormat) {
 		t.Fatalf("short file: got %v", err)
 	}
@@ -98,6 +101,7 @@ func TestParseHeaderRejectsForeignFiles(t *testing.T) {
 }
 
 func TestWriteAtomicGenerationConflictAndMode(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "s.store")
 	key := mustKey(t)
@@ -136,6 +140,7 @@ func TestWriteAtomicGenerationConflictAndMode(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variable renameFile
 func TestWriteAtomicRenameFailureLeavesPreviousStore(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "s.store")
@@ -164,6 +169,7 @@ func TestWriteAtomicRenameFailureLeavesPreviousStore(t *testing.T) {
 }
 
 func TestConflictCopies(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "vault.store")
 	for _, n := range []string{
@@ -207,6 +213,7 @@ func dirNames(t *testing.T, dir string) []string {
 // Every store file opens with the MACFIT tag. Changing it would make every
 // existing store unreadable.
 func TestStoreFilesOpenWithTheFormatTag(t *testing.T) {
+	t.Parallel()
 	if formatTag != "MACFIT" {
 		t.Fatalf("formatTag = %q, want MACFIT", formatTag)
 	}

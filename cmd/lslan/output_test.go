@@ -15,6 +15,7 @@ func sampleHosts() []host {
 }
 
 func TestTSVHasSixColumnsAndNoHeader(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	if err := writeTSV(&out, sampleHosts()); err != nil {
 		t.Fatal(err)
@@ -31,6 +32,7 @@ func TestTSVHasSixColumnsAndNoHeader(t *testing.T) {
 }
 
 func TestJSONCarriesTheSixKeys(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	if err := writeJSON(&out, sampleHosts()); err != nil {
 		t.Fatal(err)
@@ -47,6 +49,7 @@ func TestJSONCarriesTheSixKeys(t *testing.T) {
 }
 
 func TestHostsSortNumericallyWithSelf(t *testing.T) {
+	t.Parallel()
 	hosts := []host{
 		{IP: net.IPv4(192, 168, 12, 100).To4(), Via: []string{"icmp"}},
 		{IP: net.IPv4(192, 168, 12, 2).To4(), Via: []string{"self"}},
@@ -64,6 +67,7 @@ func TestHostsSortNumericallyWithSelf(t *testing.T) {
 }
 
 func TestSummaryLineFormat(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	writeSummary(&out, 3, "10.0.0.0/24", 1020*time.Millisecond)
 	if got, want := out.String(), "3 hosts on 10.0.0.0/24 in 1020 ms\n"; got != want {
@@ -72,6 +76,7 @@ func TestSummaryLineFormat(t *testing.T) {
 }
 
 func TestTableAlignsColumnsUnderAHeader(t *testing.T) {
+	t.Parallel()
 	hosts := append(sampleHosts(), host{IP: net.IPv4(10, 0, 0, 120).To4(), RTT: 1234 * time.Millisecond, Via: []string{"tcp443"}, Name: "a-much-longer-name.lan"})
 	var out bytes.Buffer
 	if err := writeTable(&out, hosts); err != nil {

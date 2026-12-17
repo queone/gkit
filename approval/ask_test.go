@@ -26,6 +26,7 @@ func fakeNod(t *testing.T, dir, body string) string {
 	return path
 }
 
+//gavel:serial sets environment variables
 func TestAsk(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake nod is a shell script")
@@ -97,6 +98,7 @@ func TestAsk(t *testing.T) {
 }
 
 func TestAskReportsANodThatCannotStart(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake nod is a shell script")
 	}
@@ -116,6 +118,7 @@ func TestAskReportsANodThatCannotStart(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestAskRefusesASignatureThatIsNotASmallFile(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake nod is a shell script")
@@ -146,6 +149,7 @@ func TestAskRefusesASignatureThatIsNotASmallFile(t *testing.T) {
 }
 
 func TestAskNeedsADeadline(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	marker := filepath.Join(dir, "ran")
 	req, err := NewRequest(RunCommand, "example/app", "make test", "s1", "", time.Now(), time.Minute)

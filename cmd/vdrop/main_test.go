@@ -9,6 +9,7 @@ import (
 	"github.com/queone/gkit/internal/vedit"
 )
 
+//gavel:serial replaces os.Args
 func TestVersionAliases(t *testing.T) {
 	const envName = "GKIT_VDROP_VERSION_FLAG"
 	if flag := os.Getenv(envName); flag != "" {
@@ -44,6 +45,7 @@ func TestVersionAliases(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := vedit.Help(programName, programVersion).Check(); err != nil {
 		t.Fatal(err)
 	}

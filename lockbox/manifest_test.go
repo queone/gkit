@@ -11,6 +11,7 @@ func testEnv(vars map[string]string, home string) Env {
 }
 
 func TestTemplateUsesLongestBaseDirectoryAndExpandsBack(t *testing.T) {
+	t.Parallel()
 	home := filepath.Join(t.TempDir(), "home")
 	cfg := filepath.Join(home, ".config")
 	e := testEnv(map[string]string{"XDG_CONFIG_HOME": cfg, "CLAUDE_CONFIG_DIR": filepath.Join(cfg, "claude")}, home)
@@ -36,6 +37,7 @@ func TestTemplateUsesLongestBaseDirectoryAndExpandsBack(t *testing.T) {
 }
 
 func TestExpandAppliesXDGFallbacksWhenUnset(t *testing.T) {
+	t.Parallel()
 	home := "/srv/example"
 	e := testEnv(map[string]string{}, home)
 	cases := map[string]string{
@@ -60,6 +62,7 @@ func TestExpandAppliesXDGFallbacksWhenUnset(t *testing.T) {
 }
 
 func TestSelectPrefersHostBoundEntries(t *testing.T) {
+	t.Parallel()
 	entries := []Entry{
 		{ID: 1, Target: "~/.bashrc", Host: ""},
 		{ID: 2, Target: "~/.bashrc", Host: "a"},
@@ -82,6 +85,7 @@ func TestSelectPrefersHostBoundEntries(t *testing.T) {
 }
 
 func TestHostnameFromScutilWithFallback(t *testing.T) {
+	t.Parallel()
 	scutil := func(name string, args ...string) ([]byte, error) {
 		if name == "scutil" && len(args) == 2 && args[0] == "--get" && args[1] == "LocalHostName" {
 			return []byte("np10\n"), nil

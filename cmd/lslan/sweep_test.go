@@ -109,6 +109,7 @@ func refused() error {
 }
 
 func TestSubnetHostsExcludeNetworkAndBroadcast(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		cidr  string
 		count int
@@ -132,6 +133,7 @@ func TestSubnetHostsExcludeNetworkAndBroadcast(t *testing.T) {
 }
 
 func TestParseCIDRRejectsWideAndIPv6Subnets(t *testing.T) {
+	t.Parallel()
 	if _, err := parseCIDR("10.0.0.0/15"); err == nil || !strings.Contains(err.Error(), "/16") {
 		t.Errorf("/15: err = %v, want an error naming the /16 limit", err)
 	}
@@ -147,6 +149,7 @@ func TestParseCIDRRejectsWideAndIPv6Subnets(t *testing.T) {
 }
 
 func TestEvidenceKeepsFirstRTTAndJoinsLabels(t *testing.T) {
+	t.Parallel()
 	ev := newEvidence()
 	ip := net.IPv4(10, 0, 0, 5).To4()
 	ev.mark(ip, 7*time.Millisecond, "icmp")
@@ -162,6 +165,7 @@ func TestEvidenceKeepsFirstRTTAndJoinsLabels(t *testing.T) {
 }
 
 func TestDialOutcomesBecomeEvidence(t *testing.T) {
+	t.Parallel()
 	s, stderr := testSweeper(t, "10.9.9.0/29", []int{80})
 	s.dial = func(addr string, _ time.Duration) (net.Conn, error) {
 		switch addr {
@@ -186,6 +190,7 @@ func TestDialOutcomesBecomeEvidence(t *testing.T) {
 }
 
 func TestICMPRepliesMarkHosts(t *testing.T) {
+	t.Parallel()
 	s, _ := testSweeper(t, "10.9.9.0/29", nil)
 	f := newFakeICMP()
 	f.willReply("10.9.9.3")
@@ -203,6 +208,7 @@ func TestICMPRepliesMarkHosts(t *testing.T) {
 }
 
 func TestFileDescriptorExhaustionIsCountedAndSweepContinues(t *testing.T) {
+	t.Parallel()
 	s, _ := testSweeper(t, "10.9.9.0/29", []int{80})
 	s.dial = func(addr string, _ time.Duration) (net.Conn, error) {
 		if addr == "10.9.9.6:80" {
@@ -224,6 +230,7 @@ func TestFileDescriptorExhaustionIsCountedAndSweepContinues(t *testing.T) {
 }
 
 func TestEveryProbeUnreachableIsReported(t *testing.T) {
+	t.Parallel()
 	s, _ := testSweeper(t, "10.9.9.0/29", []int{80})
 	f := newFakeICMP()
 	f.writeErr = &net.OpError{Op: "write", Err: os.NewSyscallError("sendto", syscall.EHOSTUNREACH)}
@@ -237,6 +244,7 @@ func TestEveryProbeUnreachableIsReported(t *testing.T) {
 }
 
 func TestOneReachableProbeIsNotReportedAsUnreachable(t *testing.T) {
+	t.Parallel()
 	s, _ := testSweeper(t, "10.9.9.0/29", []int{80})
 	s.dial = func(addr string, _ time.Duration) (net.Conn, error) {
 		if addr == "10.9.9.1:80" {
@@ -254,6 +262,7 @@ func TestOneReachableProbeIsNotReportedAsUnreachable(t *testing.T) {
 }
 
 func TestLocalHostIsListedAsSelfAndNotProbed(t *testing.T) {
+	t.Parallel()
 	s, _ := testSweeper(t, "10.9.9.0/29", []int{80})
 	s.local = net.IPv4(10, 9, 9, 4).To4()
 	var mu sync.Mutex
@@ -282,6 +291,7 @@ func TestLocalHostIsListedAsSelfAndNotProbed(t *testing.T) {
 }
 
 func TestResolveNamesTrimsTheTrailingDot(t *testing.T) {
+	t.Parallel()
 	hosts := []host{{IP: net.IPv4(10, 0, 0, 1).To4()}, {IP: net.IPv4(10, 0, 0, 2).To4()}}
 	lookup := func(_ context.Context, addr string) ([]string, error) {
 		if addr == "10.0.0.1" {

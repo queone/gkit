@@ -7,6 +7,7 @@ import (
 )
 
 func TestVersionFromChangelog(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ name, text, want string }{
 		{"unreleased first", "| Version | Summary |\n|---------|---------|\n| Unreleased | |\n| 0.93.0 | x |\n| 0.92.0 | y |\n", "v0.93.0"},
 		{"no release row", "| Version | Summary |\n|---------|---------|\n| Unreleased | |\n", ""},
@@ -20,6 +21,7 @@ func TestVersionFromChangelog(t *testing.T) {
 }
 
 func TestVersionReadsTheEmbeddedChangelog(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile("CHANGELOG.md")
 	if err != nil {
 		t.Fatal(err)

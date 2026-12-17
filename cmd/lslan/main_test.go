@@ -16,6 +16,7 @@ import (
 	"golang.org/x/net/dns/dnsmessage"
 )
 
+//gavel:serial replaces os.Args
 func TestVersionAliases(t *testing.T) {
 	const envName = "GKIT_LSLAN_VERSION_FLAG"
 	if flag := os.Getenv(envName); flag != "" {
@@ -51,12 +52,14 @@ func TestVersionAliases(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestShortAndLongFlagsParseAlike(t *testing.T) {
+	t.Parallel()
 	values := map[string]string{"-w": "250", "-p": "22,443", "-s": "10.0.0.1"}
 	for _, pair := range [][]string{{"-n", "--numeric"}, {"-j", "--json"}, {"-w", "--wait"}, {"-p", "--ports"}, {"-s", "--server"}} {
 		short, long := []string{pair[0]}, []string{pair[1]}
@@ -86,6 +89,7 @@ func TestShortAndLongFlagsParseAlike(t *testing.T) {
 }
 
 func TestBadFlagValuesNameTheFlag(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"-w"}, {"--wait", "soon"}, {"-p"}, {"--ports", "http"}, {"-p", "0"}, {"-s"}, {"--server", "router.local"}, {"-s", "300.1.1.1"}, {"-s", "10.0.0.1:x"}} {
 		_, err := parseArgs(args)
 		if err == nil || !strings.Contains(err.Error(), args[0]) {
@@ -95,6 +99,7 @@ func TestBadFlagValuesNameTheFlag(t *testing.T) {
 }
 
 func TestEmptyPortListDisablesTCPProbes(t *testing.T) {
+	t.Parallel()
 	o, err := parseArgs([]string{"-p", ""})
 	if err != nil {
 		t.Fatal(err)
@@ -105,6 +110,7 @@ func TestEmptyPortListDisablesTCPProbes(t *testing.T) {
 }
 
 func TestSecondCIDRIsAUsageError(t *testing.T) {
+	t.Parallel()
 	if _, err := parseArgs([]string{"10.0.0.0/24", "10.0.1.0/24"}); err == nil {
 		t.Error("two CIDRs parsed without error")
 	}
@@ -118,6 +124,7 @@ func TestSecondCIDRIsAUsageError(t *testing.T) {
 }
 
 func TestUnknownOptionIsAUsageError(t *testing.T) {
+	t.Parallel()
 	_, _, d := testDeps()
 	if rc := run([]string{"--bogus"}, d); rc != 1 {
 		t.Errorf("exit = %d, want 1", rc)
@@ -125,6 +132,7 @@ func TestUnknownOptionIsAUsageError(t *testing.T) {
 }
 
 func TestNoDefaultSubnetSuggestsACIDR(t *testing.T) {
+	t.Parallel()
 	_, stderr, d := testDeps()
 	if rc := run(nil, d); rc != 2 {
 		t.Errorf("exit = %d, want 2", rc)
@@ -135,6 +143,7 @@ func TestNoDefaultSubnetSuggestsACIDR(t *testing.T) {
 }
 
 func TestUnreachableProbesReportLocalNetworkPermission(t *testing.T) {
+	t.Parallel()
 	_, stderr, d := testDeps()
 	d.goos = "darwin"
 	d.sweep = func(*sweeper) (sweepReport, error) { return sweepReport{}, errAllUnreachable }
@@ -147,6 +156,7 @@ func TestUnreachableProbesReportLocalNetworkPermission(t *testing.T) {
 }
 
 func TestFileDescriptorWarningStillLists(t *testing.T) {
+	t.Parallel()
 	stdout, stderr, d := testDeps()
 	d.sweep = func(*sweeper) (sweepReport, error) {
 		return sweepReport{hosts: []host{{IP: net.IPv4(10, 0, 0, 7).To4(), Via: []string{"icmp"}}}, fdFails: 3}, nil
@@ -163,6 +173,7 @@ func TestFileDescriptorWarningStillLists(t *testing.T) {
 }
 
 func TestNeighborFailureWarnsOnlyAsRoot(t *testing.T) {
+	t.Parallel()
 	for _, euid := range []int{0, 501} {
 		_, stderr, d := testDeps()
 		d.euid = func() int { return euid }
@@ -177,6 +188,7 @@ func TestNeighborFailureWarnsOnlyAsRoot(t *testing.T) {
 }
 
 func TestMACsAttachAndSummaryPrints(t *testing.T) {
+	t.Parallel()
 	stdout, stderr, d := testDeps()
 	d.sweep = oneHostSweep
 	d.neighbors = func() (map[string]string, error) { return map[string]string{"10.0.0.7": "aa:bb:cc:dd:ee:ff"}, nil }
@@ -193,6 +205,7 @@ func TestMACsAttachAndSummaryPrints(t *testing.T) {
 }
 
 func TestNumericSkipsLookups(t *testing.T) {
+	t.Parallel()
 	stdout, _, d := testDeps()
 	d.sweep = oneHostSweep
 	d.lookup = func(context.Context, string) ([]string, error) {
@@ -212,6 +225,7 @@ func TestNumericSkipsLookups(t *testing.T) {
 }
 
 func TestJSONFlagPrintsAnArray(t *testing.T) {
+	t.Parallel()
 	stdout, _, d := testDeps()
 	d.sweep = oneHostSweep
 	if rc := run([]string{"-j", "-n", "10.0.0.0/24"}, d); rc != 0 {
@@ -250,6 +264,7 @@ func testDeps() (*bytes.Buffer, *bytes.Buffer, deps) {
 }
 
 func TestServerAddrFormsAndConflict(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{"10.0.0.1": "10.0.0.1:53", "10.0.0.1:5353": "10.0.0.1:5353"} {
 		o, err := parseArgs([]string{"-s", in})
 		if err != nil || o.server != want {
@@ -306,6 +321,7 @@ func ptrServer(t *testing.T, name string) string {
 }
 
 func TestServerFlagAsksOnlyThatServer(t *testing.T) {
+	t.Parallel()
 	addr := ptrServer(t, "router.lan.")
 	names, err := dnsAt(addr)(context.Background(), "10.0.0.7")
 	if err != nil || len(names) == 0 || names[0] != "router.lan." {
@@ -336,6 +352,7 @@ func TestServerFlagAsksOnlyThatServer(t *testing.T) {
 }
 
 func TestGatewayNamesWhatTheSystemResolverCannot(t *testing.T) {
+	t.Parallel()
 	twoHosts := func(*sweeper) (sweepReport, error) {
 		return sweepReport{hosts: []host{
 			{IP: net.IPv4(10, 0, 0, 1).To4(), Via: []string{"icmp"}},
@@ -386,6 +403,7 @@ func TestGatewayNamesWhatTheSystemResolverCannot(t *testing.T) {
 }
 
 func TestDefaultGatewaysPerOS(t *testing.T) {
+	t.Parallel()
 	darwin := "Routing tables\n\nInternet:\nDestination        Gateway            Flags               Netif Expire\n" +
 		"default            192.168.12.1       UGScg                 en1\ndefault            link#34            UCSIg              utun10\n" +
 		"127                127.0.0.1          UCS                     lo0\n"
@@ -423,6 +441,7 @@ func TestDefaultGatewaysPerOS(t *testing.T) {
 }
 
 func TestTerminalGetsTheTableAndPipesGetTSV(t *testing.T) {
+	t.Parallel()
 	stdout, _, d := testDeps()
 	d.sweep = oneHostSweep
 	d.terminal = func() bool { return true }
@@ -442,6 +461,7 @@ func TestTerminalGetsTheTableAndPipesGetTSV(t *testing.T) {
 }
 
 func TestMDNSNameReplacesDNSNameAndRefinesVendor(t *testing.T) {
+	t.Parallel()
 	stdout, _, d := testDeps()
 	d.sweep = func(*sweeper) (sweepReport, error) {
 		return sweepReport{hosts: []host{

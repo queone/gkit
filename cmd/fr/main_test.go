@@ -7,6 +7,7 @@ import (
 	"testing"
 )
 
+//gavel:serial replaces os.Args
 func TestFRHelperProcess(t *testing.T) {
 	if os.Getenv("GO_WANT_HELPER_PROCESS_FR") != "1" {
 		return
@@ -41,6 +42,7 @@ func runFR(t *testing.T, dir string, args ...string) (string, error) {
 }
 
 func TestCountMatches(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name    string
 		data    []byte
@@ -63,6 +65,7 @@ func TestCountMatches(t *testing.T) {
 }
 
 func TestReplaceAll(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name    string
 		data    []byte
@@ -86,6 +89,7 @@ func TestReplaceAll(t *testing.T) {
 }
 
 func TestFRReplaceModeUpdatesTextFiles(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	textPath := filepath.Join(dir, "note.txt")
 	binaryPath := filepath.Join(dir, "blob.bin")

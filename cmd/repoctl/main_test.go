@@ -10,6 +10,7 @@ import (
 )
 
 func TestParseAliasesAndForms(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		args     []string
 		name     string
@@ -36,6 +37,7 @@ func TestParseAliasesAndForms(t *testing.T) {
 }
 
 func TestRunHelpAndVersion(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"--help"}, {"-?"}, {"--version"}} {
 		var out bytes.Buffer
 		if err := run(args, &out, &bytes.Buffer{}); err != nil {
@@ -47,6 +49,7 @@ func TestRunHelpAndVersion(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestDiscoveryAndStatus(t *testing.T) {
 	dir := t.TempDir()
 	old, _ := os.Getwd()
@@ -73,6 +76,7 @@ func TestDiscoveryAndStatus(t *testing.T) {
 }
 
 func TestOutputHelpers(t *testing.T) {
+	t.Parallel()
 	repos := []repoResult{{name: "b", origin: "https://b/x.git"}, {name: "long", origin: "<no origin>"}}
 	w := widths(repos)
 	text := resultRow(repoResult{name: "b", origin: repos[0].origin, status: "👍 main", details: []string{"detail"}}, false, w)
@@ -82,6 +86,7 @@ func TestOutputHelpers(t *testing.T) {
 }
 
 func TestValidationHelpers(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"repo", "repo-name"} {
 		if !validName(name) {
 			t.Errorf("validName(%q) false", name)
@@ -97,6 +102,7 @@ func TestValidationHelpers(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables; changes the working folder
 func TestStatusPullBuildAndCloneFixtures(t *testing.T) {
 	dir := t.TempDir()
 	oldDir, err := os.Getwd()
@@ -175,6 +181,7 @@ esac
 	}
 }
 
+//gavel:serial sets environment variables
 func TestListUsesScopedGitHubOwners(t *testing.T) {
 	dir := t.TempDir()
 	writeExecutable(t, dir, "gh", `#!/bin/sh
@@ -214,6 +221,7 @@ esac
 }
 
 func TestRemoteRepoSortOrder(t *testing.T) {
+	t.Parallel()
 	older := time.Date(2026, 8, 21, 12, 0, 0, 0, time.UTC)
 	newer := older.Add(time.Hour)
 	repos := []remoteRepo{
@@ -230,6 +238,7 @@ func TestRemoteRepoSortOrder(t *testing.T) {
 }
 
 func TestRepoInfoColorsPrivateAndArchived(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		repo remoteRepo
@@ -253,6 +262,7 @@ func TestRepoInfoColorsPrivateAndArchived(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestListColorDisableControls(t *testing.T) {
 	var output bytes.Buffer
 	if colorEnabled(&output) {
@@ -270,6 +280,7 @@ func TestListColorDisableControls(t *testing.T) {
 }
 
 func TestRelativeAgeUnits(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 8, 22, 12, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name string
@@ -299,6 +310,7 @@ func TestRelativeAgeUnits(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestRemoteRepoDetailsRequestsOneThousandRepositories(t *testing.T) {
 	dir := t.TempDir()
 	writeExecutable(t, dir, "gh", `#!/bin/sh
@@ -322,6 +334,7 @@ printf ']\n'
 	}
 }
 
+//gavel:serial sets environment variables
 func TestListContinuesAfterOwnerFailure(t *testing.T) {
 	dir := t.TempDir()
 	writeExecutable(t, dir, "gh", `#!/bin/sh
@@ -345,6 +358,7 @@ esac
 	}
 }
 
+//gavel:serial sets environment variables
 func TestScopedCloneResolution(t *testing.T) {
 	dir := t.TempDir()
 	writeExecutable(t, dir, "gh", `#!/bin/sh
@@ -369,6 +383,7 @@ esac
 	}
 }
 
+//gavel:serial sets environment variables; changes the working folder
 func TestPullContinuesAfterRepositoryFailure(t *testing.T) {
 	dir := t.TempDir()
 	oldDir, err := os.Getwd()
@@ -421,6 +436,7 @@ func withPath(t *testing.T, dir string) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

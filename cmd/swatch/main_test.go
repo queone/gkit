@@ -35,6 +35,7 @@ func captureRun(t *testing.T, args []string) (code int, stdout, stderr string) {
 	return code, string(outBytes), string(errBytes)
 }
 
+//gavel:serial replaces os.Stderr and os.Stdout
 func TestSwatchAliasesRenderIdentically(t *testing.T) {
 	pairs := [][2]string{{"p", "palette"}, {"g", "grid"}, {"b", "backgrounds"}}
 	for _, pair := range pairs {
@@ -52,6 +53,7 @@ func TestSwatchAliasesRenderIdentically(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stderr and os.Stdout
 func TestSwatchGridForegroundRequiresReverse(t *testing.T) {
 	code, out, errOut := captureRun(t, []string{"g", "-f", "15"})
 	if code != 2 {
@@ -65,6 +67,7 @@ func TestSwatchGridForegroundRequiresReverse(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stderr and os.Stdout
 func TestSwatchForegroundIndexValidation(t *testing.T) {
 	cases := [][]string{
 		{"g", "-r", "-f", "256"},
@@ -87,6 +90,7 @@ func TestSwatchForegroundIndexValidation(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stderr and os.Stdout
 func TestSwatchInvalidInput(t *testing.T) {
 	cases := [][]string{
 		{"unknown"},
@@ -109,6 +113,7 @@ func TestSwatchInvalidInput(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stderr and os.Stdout
 func TestSwatchDefaultToken(t *testing.T) {
 	code, gridOut, _ := captureRun(t, []string{"g", ""})
 	if code != 0 {
@@ -127,6 +132,7 @@ func TestSwatchDefaultToken(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stderr and os.Stdout
 func TestSwatchVersionOutput(t *testing.T) {
 	for _, args := range [][]string{{"-v"}, {"--version"}, {"version"}} {
 		code, out, errOut := captureRun(t, args)
@@ -143,6 +149,7 @@ func TestSwatchVersionOutput(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stderr and os.Stdout
 func TestSwatchVersionCombinationRejected(t *testing.T) {
 	cases := [][]string{{"-v", "p"}, {"p", "--version"}, {"--version", "extra"}}
 	for _, args := range cases {
@@ -159,6 +166,7 @@ func TestSwatchVersionCombinationRejected(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stderr and os.Stdout
 func TestSwatchHelpOutput(t *testing.T) {
 	for _, args := range [][]string{{}, {"-h"}, {"--help"}, {"-?"}, {"help"}} {
 		code, out, errOut := captureRun(t, args)
@@ -176,6 +184,7 @@ func TestSwatchHelpOutput(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stderr and os.Stdout
 func TestSwatchHelpCombinationRejected(t *testing.T) {
 	cases := [][]string{{"-h", "p"}, {"p", "--help"}, {"-?", "extra"}}
 	for _, args := range cases {
@@ -195,6 +204,8 @@ func TestSwatchHelpCombinationRejected(t *testing.T) {
 // TestSwatchHelperProcess is invoked as a subprocess by runSwatchSubprocess
 // to exercise swatch's real os.Getenv-based color detection, which is fixed
 // at process-init time and can't be re-triggered by t.Setenv in-process.
+//
+//gavel:serial replaces os.Args
 func TestSwatchHelperProcess(t *testing.T) {
 	if os.Getenv("GO_WANT_HELPER_PROCESS_SWATCH") != "1" {
 		return
@@ -238,6 +249,7 @@ func runSwatchSubprocess(t *testing.T, env []string, args ...string) string {
 // path (AC67's ported test suite only unit-tests wrap/bgWrap gating via
 // pre-injected bools, never the actual env-var reads).
 func TestSwatchColorPolicySuppressesSGR(t *testing.T) {
+	t.Parallel()
 	var baseEnv []string
 	for _, e := range os.Environ() {
 		if strings.HasPrefix(e, "NO_COLOR=") || strings.HasPrefix(e, "TERM=") || strings.HasPrefix(e, "COLORTERM=") {
@@ -283,6 +295,7 @@ func TestSwatchColorPolicySuppressesSGR(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

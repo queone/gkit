@@ -9,6 +9,7 @@ import (
 )
 
 func TestRecordLastSaveWritesAPrivateRecord(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "state", "prog", "last-save-abc")
 	at := time.Date(2026, 9, 23, 21, 55, 2, 0, time.UTC)
 	r := SaveRecord{ID: strings.Repeat("a", 32), Generation: 7, Host: "np10", At: at, Action: "push ~/.bashrc"}
@@ -41,6 +42,7 @@ func TestRecordLastSaveWritesAPrivateRecord(t *testing.T) {
 }
 
 func TestCheckLastSaveOutcomes(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, _ := newTestStore(t, dir)
 	defer st.Close()
@@ -98,6 +100,7 @@ func TestCheckLastSaveOutcomes(t *testing.T) {
 }
 
 func TestCheckLastSaveCountsASaveThatAMergeTookIn(t *testing.T) {
+	t.Parallel()
 	sp := newSplit(t, "~/.a")
 	path := filepath.Join(t.TempDir(), "state", "last-save-b")
 	_, err := sp.other.AddEntry("~/.b", 0o644, "", UnknownOwnership)

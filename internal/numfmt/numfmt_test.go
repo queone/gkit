@@ -3,6 +3,7 @@ package numfmt
 import "testing"
 
 func TestCommasGroupsIntegerDigits(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"1000":       "1,000",
 		"1234567":    "1,234,567",
@@ -17,6 +18,7 @@ func TestCommasGroupsIntegerDigits(t *testing.T) {
 }
 
 func TestCommasKeepsSignAndFraction(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"-1234567.89": "-1,234,567.89",
 		"1234.5":      "1,234.5",
@@ -31,6 +33,7 @@ func TestCommasKeepsSignAndFraction(t *testing.T) {
 }
 
 func TestCommasLeavesShortValuesUnchanged(t *testing.T) {
+	t.Parallel()
 	for _, in := range []string{"999", "0", "-5", "12.34", "", "-"} {
 		if got := Commas(in); got != in {
 			t.Errorf("Commas(%q) = %q, want it unchanged", in, got)
@@ -39,6 +42,7 @@ func TestCommasLeavesShortValuesUnchanged(t *testing.T) {
 }
 
 func TestIntGroupsDigits(t *testing.T) {
+	t.Parallel()
 	cases := map[int64]string{
 		0:          "0",
 		999:        "999",

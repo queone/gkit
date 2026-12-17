@@ -77,6 +77,7 @@ func allHelpers() []struct {
 // with color disabled, the input is returned bare. Either way, "hello" must
 // appear somewhere in the output.
 func TestColorFunctionsContainInput(t *testing.T) {
+	t.Parallel()
 	for _, tc := range allHelpers() {
 		got := tc.fn("hello")
 		if !strings.Contains(got, "hello") {
@@ -90,6 +91,7 @@ func TestColorFunctionsContainInput(t *testing.T) {
 
 // TestColorFunctionsNoTTY confirms the no-color path returns bare input.
 func TestColorFunctionsNoTTY(t *testing.T) {
+	t.Parallel()
 	if enabled {
 		t.Skip("TTY detected — skipping no-color path test")
 	}
@@ -102,10 +104,13 @@ func TestColorFunctionsNoTTY(t *testing.T) {
 }
 
 func TestWrapEmptyString(t *testing.T) {
+	t.Parallel()
 	_ = wrap("32", "")
 }
 
 // TestWrapProducesEscapes verifies wrap() emits the documented ANSI shape.
+//
+//gavel:serial changes the color package's settings
 func TestWrapProducesEscapes(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -122,6 +127,8 @@ func TestWrapProducesEscapes(t *testing.T) {
 // TestWrapPlainTextOnNon256TTY verifies v1.0.1's fix: when enabled=true but
 // color256=false (a 16-color TTY), wrap returns plain text instead of
 // emitting 256-color SGR escapes the terminal can't render properly.
+//
+//gavel:serial changes the color package's settings
 func TestWrapPlainTextOnNon256TTY(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -141,6 +148,8 @@ func TestWrapPlainTextOnNon256TTY(t *testing.T) {
 
 // TestColorFunctions256Codes spot-checks the documented 256-color escape
 // for canonical (step 5) hues and a few endpoints.
+//
+//gavel:serial changes the color package's settings
 func TestColorFunctions256Codes(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -190,6 +199,8 @@ func TestColorFunctions256Codes(t *testing.T) {
 
 // TestBoldComposesWithSingleColor verifies Bold(Grn5("x")) renders bold
 // green: bold attribute prefix, color escape, content, single-reset suffix.
+//
+//gavel:serial changes the color package's settings
 func TestBoldComposesWithSingleColor(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -205,6 +216,8 @@ func TestBoldComposesWithSingleColor(t *testing.T) {
 
 // TestBoldComposesWithMultipleColors verifies Bold's reset-rewrite makes the
 // modifier survive across nested color blocks.
+//
+//gavel:serial changes the color package's settings
 func TestBoldComposesWithMultipleColors(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -219,6 +232,8 @@ func TestBoldComposesWithMultipleColors(t *testing.T) {
 }
 
 // TestReverseComposesWithColor — Reverse mirrors Bold's behavior.
+//
+//gavel:serial changes the color package's settings
 func TestReverseComposesWithColor(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -238,6 +253,8 @@ func TestReverseComposesWithColor(t *testing.T) {
 // input on the no-TTY path, and that Bold(Bg(Fg(...))) keeps the bold
 // attribute alive across the nested resets (same resetCodeRe trick as the
 // fg-only compose tests).
+//
+//gavel:serial changes the color package's settings
 func TestBgComposesWithForegroundHelper(t *testing.T) {
 	t.Run("two_prefix_shape", func(t *testing.T) {
 		defer SetEnabled(true)()
@@ -288,6 +305,8 @@ func TestBgComposesWithForegroundHelper(t *testing.T) {
 // that itself contains multiple inner fg helpers (each ending in \x1b[0m).
 // Before the bgWrap fix, only the first segment got the bg; everything after
 // the first inner reset rendered against the terminal's default background.
+//
+//gavel:serial changes the color package's settings
 func TestBgSurvivesAcrossInnerResets(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -311,6 +330,8 @@ func TestBgSurvivesAcrossInnerResets(t *testing.T) {
 // inner resets — inner fg helpers override the outer per segment, which is
 // the documented v1.0+ semantics. Test: Red5(Whi9("A") + Yel7("B")) must
 // contain "\x1b[38;5;196m" exactly once (the outer wrap only).
+//
+//gavel:serial changes the color package's settings
 func TestFgCompositionUnchanged(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -325,6 +346,7 @@ func TestFgCompositionUnchanged(t *testing.T) {
 
 // TestBoldNoTTY: when color is disabled, Bold returns input unchanged.
 func TestBoldNoTTY(t *testing.T) {
+	t.Parallel()
 	if enabled {
 		t.Skip("TTY detected — skipping no-color path test")
 	}
@@ -338,6 +360,8 @@ func TestBoldNoTTY(t *testing.T) {
 
 // TestShowPaletteCoversAllSections captures ShowPalette output and checks
 // every documented section header is present.
+//
+//gavel:serial replaces os.Stdout
 func TestShowPaletteCoversAllSections(t *testing.T) {
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
@@ -392,6 +416,8 @@ func captureShowGrid(t *testing.T, token string, reverse bool, fgIndex int) stri
 // grid: top / header / divider / 11 step rows / bottom; every ramp's
 // "<name>X" column heading; default token "TOKEN" when empty; row 5 flagged
 // with "*"; and one token instance per (ramp, step) cell.
+//
+//gavel:serial replaces os.Stdout
 func TestShowGrid_layout(t *testing.T) {
 	output := captureShowGrid(t, "", false, -1) // empty → defaults to "TOKEN"
 	lines := strings.Split(strings.TrimRight(output, "\n"), "\n")
@@ -439,6 +465,8 @@ func TestShowGrid_layout(t *testing.T) {
 
 // TestShowGrid_customToken verifies a non-empty token is rendered verbatim
 // and the default does not leak in.
+//
+//gavel:serial replaces os.Stdout
 func TestShowGrid_customToken(t *testing.T) {
 	output := captureShowGrid(t, "HEADER", false, -1)
 	if got, want := strings.Count(output, "HEADER"), 11*11; got != want {
@@ -454,6 +482,8 @@ func TestShowGrid_customToken(t *testing.T) {
 // background-color prefix (48;5;), reverse=true with a fgIndex emits both
 // (48;5;BG;38;5;FG), and reverse=false uses only the foreground prefix
 // (38;5;).
+//
+//gavel:serial replaces os.Stdout; changes the color package's settings
 func TestShowGrid_reverseEmitsBackgroundSGR(t *testing.T) {
 	prevEnabled := SetEnabled(true)
 	defer prevEnabled()
@@ -487,6 +517,7 @@ func TestShowGrid_reverseEmitsBackgroundSGR(t *testing.T) {
 }
 
 func TestClearCodeStripsAnsiSGR(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		in   string
 		want string
@@ -507,6 +538,8 @@ func TestClearCodeStripsAnsiSGR(t *testing.T) {
 // TestClearCodeRoundTripWithColorHelpers renders a sample through each
 // canonical (step 5) hue helper plus Bold/Reverse, then verifies ClearCode
 // strips back to the original.
+//
+//gavel:serial changes the color package's settings
 func TestClearCodeRoundTripWithColorHelpers(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -538,6 +571,8 @@ func TestClearCodeRoundTripWithColorHelpers(t *testing.T) {
 
 // TestColorSetEnabledTogglesAndRestores: SetEnabled flips the package-level
 // enabled var and the returned closure restores it.
+//
+//gavel:serial changes the color package's settings
 func TestColorSetEnabledTogglesAndRestores(t *testing.T) {
 	before := enabled
 
@@ -576,6 +611,8 @@ func captureShowBgRamps(t *testing.T, token string, fgIndex int) string {
 // TestShowBgRampsCoversAllBgFamilies verifies every Bg family label appears in
 // the output, the default token "TOKEN" renders once per (family, step) when
 // the token argument is empty, and a custom token does not leak the default.
+//
+//gavel:serial replaces os.Stdout
 func TestShowBgRampsCoversAllBgFamilies(t *testing.T) {
 	output := captureShowBgRamps(t, "", -1)
 
@@ -607,6 +644,8 @@ func TestShowBgRampsCoversAllBgFamilies(t *testing.T) {
 // path produces both white text (on dark bg steps) and black text (on light
 // bg steps). Confirms contrastFg is wired up correctly and the SGR composition
 // emits the combined 48;5;<bg>;38;5;<fg>m sequence.
+//
+//gavel:serial replaces os.Stdout; changes the color package's settings
 func TestShowBgRampsAutoContrast(t *testing.T) {
 	defer SetEnabled(true)()
 	prev := color256
@@ -627,6 +666,7 @@ func TestShowBgRampsAutoContrast(t *testing.T) {
 // 256-color space: cube black/white endpoints, cube primaries red/green,
 // grayscale endpoints, and a grayscale midpoint.
 func TestContrastFgThreshold(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		idx  int
 		want int
@@ -647,6 +687,7 @@ func TestContrastFgThreshold(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the color package's settings
 func TestHeadingEmitsOneBoldWhiteSequence(t *testing.T) {
 	defer SetEnabled(true)()
 	defer Set256(true)()
@@ -658,6 +699,7 @@ func TestHeadingEmitsOneBoldWhiteSequence(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the color package's settings
 func TestHeadingIsPlainWithoutColor(t *testing.T) {
 	defer SetEnabled(false)()
 	defer Set256(true)()
@@ -666,6 +708,7 @@ func TestHeadingIsPlainWithoutColor(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the color package's settings
 func TestSet256RestoresThePriorValue(t *testing.T) {
 	prev := color256
 	restore := Set256(!prev)

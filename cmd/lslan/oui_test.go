@@ -9,6 +9,7 @@ import (
 )
 
 func TestVendorNamesTheMaker(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ mac, want string }{
 		{"00:00:00:12:34:56", "XEROX CORPORATION"},
 		{"00:0:0:12:34:56", "XEROX CORPORATION"},
@@ -35,6 +36,7 @@ func TestVendorNamesTheMaker(t *testing.T) {
 }
 
 func TestEmbeddedRegistryIsCompleteAndSorted(t *testing.T) {
+	t.Parallel()
 	zr, err := gzip.NewReader(bytes.NewReader(ouiData))
 	if err != nil {
 		t.Fatal(err)
@@ -60,6 +62,7 @@ func TestEmbeddedRegistryIsCompleteAndSorted(t *testing.T) {
 }
 
 func TestVendorForRefinesOnlyRandomizedMACs(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ mac, model, dnsName, want string }{
 		{"ee:5e:8a:d7:48:c6", "Mac16,11", "", "private (Apple)"},
 		{"b2:b0:5c:16:8e:6d", "iPhone15,2", "", "private (Apple)"},

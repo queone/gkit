@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.103.4 | AC152 run Go tests in parallel or serial; gavel v0.65.0 files; trim history.md |
 | 0.103.3 | AC151 Update shared project files to gavel v0.33.1 |
 | 0.103.2 | AC150 Move shared project files and guides to gavel v0.16.0 |
 | 0.103.1 | Move governance from Govna to gavel v0.11.0 |

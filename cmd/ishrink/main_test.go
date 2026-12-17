@@ -53,6 +53,7 @@ func touch(t *testing.T, name string, size int) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables isDarwin, lookPath, now, runSips
 func TestShrinkBuildsSipsArgumentsForHeic(t *testing.T) {
 	calls := stubSeams(t)
 	t.Chdir(t.TempDir())
@@ -72,6 +73,7 @@ func TestShrinkBuildsSipsArgumentsForHeic(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables isDarwin, lookPath, now, runSips
 func TestShrinkAcceptsUppercaseJpgExtension(t *testing.T) {
 	calls := stubSeams(t)
 	t.Chdir(t.TempDir())
@@ -81,6 +83,7 @@ func TestShrinkAcceptsUppercaseJpgExtension(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables isDarwin, lookPath, now, runSips
 func TestShrinkRejectsUnsupportedExtension(t *testing.T) {
 	calls := stubSeams(t)
 	t.Chdir(t.TempDir())
@@ -90,6 +93,7 @@ func TestShrinkRejectsUnsupportedExtension(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables isDarwin, lookPath, now, runSips
 func TestShrinkRefusesExistingOutput(t *testing.T) {
 	calls := stubSeams(t)
 	t.Chdir(t.TempDir())
@@ -101,6 +105,7 @@ func TestShrinkRefusesExistingOutput(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables isDarwin, lookPath, now, runSips
 func TestShrinkRequiresMacOS(t *testing.T) {
 	calls := stubSeams(t)
 	isDarwin = false
@@ -112,6 +117,7 @@ func TestShrinkRequiresMacOS(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables isDarwin, lookPath, now, runSips
 func TestShrinkReportsMissingSips(t *testing.T) {
 	stubSeams(t)
 	lookPath = func(string) (string, error) { return "", errors.New("not found") }
@@ -123,6 +129,7 @@ func TestShrinkReportsMissingSips(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables isDarwin, lookPath, now, runSips
 func TestShrinkReportsSipsFailure(t *testing.T) {
 	stubSeams(t)
 	runSips = func([]string) error { return errors.New("exit status 1") }
@@ -134,6 +141,7 @@ func TestShrinkReportsSipsFailure(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables isDarwin, lookPath, now, runSips
 func TestShrinkRejectsMissingInput(t *testing.T) {
 	stubSeams(t)
 	t.Chdir(t.TempDir())
@@ -144,6 +152,7 @@ func TestShrinkRejectsMissingInput(t *testing.T) {
 }
 
 func TestVersionHelpAndBadFlags(t *testing.T) {
+	t.Parallel()
 	if r := runWith(t, "-v"); r.code != 0 || r.stdout != "ishrink v"+programVersion+"\n" {
 		t.Errorf("-v: exit %d stdout %q", r.code, r.stdout)
 	}
@@ -161,6 +170,7 @@ func TestVersionHelpAndBadFlags(t *testing.T) {
 }
 
 func TestOutputPathUsesDateAndJpg(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"photo.heic":     "photo_20260908a.jpg",
 		"dir/IMG_1.JPEG": "dir/IMG_1_20260908a.jpg",
@@ -176,6 +186,7 @@ func TestOutputPathUsesDateAndJpg(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

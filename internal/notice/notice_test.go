@@ -43,6 +43,7 @@ func options(t *testing.T, srv *httptest.Server) update.Options {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestShowPrintsTheHintForTheBuildKind(t *testing.T) {
 	for _, tc := range []struct{ mainVersion, hint string }{
 		{"(devel)", cloneHint},
@@ -60,6 +61,7 @@ func TestShowPrintsTheHintForTheBuildKind(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestShowPrintsNothingWithoutAnUpdate(t *testing.T) {
 	for _, tc := range []struct{ name, proxyVersion, noCheck string }{
 		{"same version", "v1.0.0", ""},
@@ -80,6 +82,7 @@ func TestShowPrintsNothingWithoutAnUpdate(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestShowSkipsWithoutATerminal(t *testing.T) {
 	srv, n := proxy(t, "v9.9.9")
 	var out bytes.Buffer
@@ -90,6 +93,7 @@ func TestShowSkipsWithoutATerminal(t *testing.T) {
 }
 
 func TestDefaultOptionsShareOneGkitCache(t *testing.T) {
+	t.Parallel()
 	o, err := defaultOptions()
 	if err != nil {
 		t.Fatal(err)
@@ -104,6 +108,7 @@ func TestDefaultOptionsShareOneGkitCache(t *testing.T) {
 }
 
 func TestEveryUtilityShowsTheNoticeFirst(t *testing.T) {
+	t.Parallel()
 	paths, err := filepath.Glob("../../cmd/*/main.go")
 	if err != nil {
 		t.Fatal(err)

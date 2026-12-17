@@ -48,6 +48,7 @@ func emailOf(t *testing.T, csr *x509.CertificateRequest) string {
 }
 
 func TestParseArgsAcceptsOptionsInAnyOrder(t *testing.T) {
+	t.Parallel()
 	o, err := parseArgs([]string{"Jane Doe", "-y", "--email", "me@example.com", "-c"})
 	if err != nil {
 		t.Fatal(err)
@@ -58,6 +59,7 @@ func TestParseArgsAcceptsOptionsInAnyOrder(t *testing.T) {
 }
 
 func TestParseArgsRejectsBadCommandLines(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{
 		nil,
 		{"a", "b"},
@@ -74,6 +76,7 @@ func TestParseArgsRejectsBadCommandLines(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestDefaultModeWritesKeyCSRAndSelfSignedTLSCertificate(t *testing.T) {
 	t.Chdir(t.TempDir())
 	code, out, errOut := runCertgen(t, "", "-y", "www.example.com")
@@ -116,6 +119,7 @@ func TestDefaultModeWritesKeyCSRAndSelfSignedTLSCertificate(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestCSRModeWritesOnlyKeyAndCSRWithNameAndEmail(t *testing.T) {
 	t.Chdir(t.TempDir())
 	code, out, errOut := runCertgen(t, "", "-c", "-e", "me@example.com", "-y", "Jane Doe")
@@ -154,6 +158,7 @@ func TestCSRModeWritesOnlyKeyAndCSRWithNameAndEmail(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestExistingOutputFileStopsTheRunBeforeAnyWrite(t *testing.T) {
 	t.Chdir(t.TempDir())
 	if err := os.WriteFile("site.csr", []byte("issued"), 0644); err != nil {
@@ -171,6 +176,7 @@ func TestExistingOutputFileStopsTheRunBeforeAnyWrite(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestCSRModeIgnoresAnExistingCertificateFile(t *testing.T) {
 	t.Chdir(t.TempDir())
 	if err := os.WriteFile("dev.crt", []byte("issued"), 0644); err != nil {
@@ -184,6 +190,7 @@ func TestCSRModeIgnoresAnExistingCertificateFile(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestFailedWriteRemovesOnlyFilesThisRunCreated(t *testing.T) {
 	t.Chdir(t.TempDir())
 	// A certificate that appears after the existence check makes the last write fail.
@@ -205,6 +212,7 @@ func TestFailedWriteRemovesOnlyFilesThisRunCreated(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestPromptWritesOnlyAfterYes(t *testing.T) {
 	t.Chdir(t.TempDir())
 	code, out, _ := runCertgen(t, "n\n", "-c", "nope")
@@ -224,6 +232,7 @@ func TestPromptWritesOnlyAfterYes(t *testing.T) {
 }
 
 func TestHelpListsTheNewOptions(t *testing.T) {
+	t.Parallel()
 	h := helpText()
 	for _, want := range []string{"[options] COMMON_NAME", "-c, --csr", "-e, --email EMAIL", "-y, --yes", "-s, --show CSR_FILE", "never replaces a file"} {
 		if !strings.Contains(h, want) {
@@ -232,6 +241,7 @@ func TestHelpListsTheNewOptions(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestShowPrintsWhatTheCSRRequests(t *testing.T) {
 	t.Chdir(t.TempDir())
 	if code, _, errOut := runCertgen(t, "", "-c", "-y", "-e", "me@example.com", "Jane Doe"); code != 0 {
@@ -254,6 +264,7 @@ func TestShowPrintsWhatTheCSRRequests(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestShowListsTheTLSDNSName(t *testing.T) {
 	t.Chdir(t.TempDir())
 	if code, _, errOut := runCertgen(t, "", "-y", "www.example.com"); code != 0 {
@@ -265,6 +276,7 @@ func TestShowListsTheTLSDNSName(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestShowFailsForATamperedOrWrongFile(t *testing.T) {
 	t.Chdir(t.TempDir())
 	if code, _, errOut := runCertgen(t, "", "-y", "site"); code != 0 {
@@ -288,6 +300,7 @@ func TestShowFailsForATamperedOrWrongFile(t *testing.T) {
 }
 
 func TestShowTakesOnlyItsFile(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"-s"}, {"-s", "a.csr", "-y"}, {"-y", "-s", "a.csr"}, {"name", "--show", "a.csr"}} {
 		if _, err := parseArgs(args); err == nil {
 			t.Errorf("parseArgs(%q) accepted -s with other arguments", args)
@@ -295,6 +308,7 @@ func TestShowTakesOnlyItsFile(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder
 func TestCommonNameWithSlashWritesNothing(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
@@ -312,6 +326,7 @@ func TestCommonNameWithSlashWritesNothing(t *testing.T) {
 }
 
 func TestFileNameProblemRefusesNamesTheSystemCannotStore(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("a", 252)
 	for _, c := range []struct {
 		name, goos string

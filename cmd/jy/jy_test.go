@@ -34,6 +34,7 @@ func captureStdout(t *testing.T, fn func()) string {
 }
 
 func TestNoQueoneUtlImport(t *testing.T) {
+	t.Parallel()
 	for _, f := range []string{"main.go", "json.go", "yaml.go"} {
 		body, err := os.ReadFile(f)
 		if err != nil {
@@ -46,6 +47,7 @@ func TestNoQueoneUtlImport(t *testing.T) {
 }
 
 func TestJsonGoDeclaresPortedFunctions(t *testing.T) {
+	t.Parallel()
 	body, err := os.ReadFile("json.go")
 	if err != nil {
 		t.Fatalf("read json.go: %v", err)
@@ -65,6 +67,7 @@ func TestJsonGoDeclaresPortedFunctions(t *testing.T) {
 }
 
 func TestYamlGoDeclaresPortedFunctions(t *testing.T) {
+	t.Parallel()
 	body, err := os.ReadFile("yaml.go")
 	if err != nil {
 		t.Fatalf("read yaml.go: %v", err)
@@ -90,6 +93,7 @@ func TestYamlGoDeclaresPortedFunctions(t *testing.T) {
 }
 
 func TestMainGoDeclaresHelpers(t *testing.T) {
+	t.Parallel()
 	body, err := os.ReadFile("main.go")
 	if err != nil {
 		t.Fatalf("read main.go: %v", err)
@@ -111,6 +115,7 @@ func TestMainGoDeclaresHelpers(t *testing.T) {
 }
 
 func TestJsonBytesReindent(t *testing.T) {
+	t.Parallel()
 	got, err := jsonBytesReindent([]byte(`{"a":1,"b":2}`), 2)
 	if err != nil {
 		t.Fatalf("jsonBytesReindent: %v", err)
@@ -122,6 +127,7 @@ func TestJsonBytesReindent(t *testing.T) {
 }
 
 func TestJsonBytesToJsonObj(t *testing.T) {
+	t.Parallel()
 	got, err := jsonBytesToJsonObj([]byte(`{"k":"v"}`))
 	if err != nil {
 		t.Fatalf("jsonBytesToJsonObj: %v", err)
@@ -135,6 +141,7 @@ func TestJsonBytesToJsonObj(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stdout
 func TestPrintJson(t *testing.T) {
 	out := captureStdout(t, func() { printJson(map[string]int{"x": 1}) })
 	want := "{\n  \"x\": 1\n}\n"
@@ -143,6 +150,7 @@ func TestPrintJson(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stdout; changes the color package's settings
 func TestPrintYamlBytesColorAnsi(t *testing.T) {
 	defer icolor.SetEnabled(true)() // ensure escapes emit even when stdout isn't a tty
 	out := captureStdout(t, func() { printYamlBytesColor([]byte("key: value\n")) })
@@ -151,6 +159,7 @@ func TestPrintYamlBytesColorAnsi(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stdout
 func TestPrintYamlNoAnsi(t *testing.T) {
 	var err error
 	out := captureStdout(t, func() { err = printYaml(map[string]int{"x": 1}) })
@@ -165,6 +174,7 @@ func TestPrintYamlNoAnsi(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stdout; changes the color package's settings
 func TestPrintYamlColorReturnsNil(t *testing.T) {
 	defer icolor.SetEnabled(true)()
 	var err error
@@ -178,6 +188,7 @@ func TestPrintYamlColorReturnsNil(t *testing.T) {
 }
 
 func TestNoSilentIgnoreInMain(t *testing.T) {
+	t.Parallel()
 	body, err := os.ReadFile("main.go")
 	if err != nil {
 		t.Fatalf("read main.go: %v", err)
@@ -190,6 +201,7 @@ func TestNoSilentIgnoreInMain(t *testing.T) {
 }
 
 func TestNoPanicOrSwallowedErrPrint(t *testing.T) {
+	t.Parallel()
 	for _, f := range []string{"main.go", "json.go", "yaml.go"} {
 		body, err := os.ReadFile(f)
 		if err != nil {
@@ -205,6 +217,7 @@ func TestNoPanicOrSwallowedErrPrint(t *testing.T) {
 }
 
 func TestFileUsable(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 
 	if fileUsable(filepath.Join(dir, "nonexistent")) {
@@ -229,6 +242,7 @@ func TestFileUsable(t *testing.T) {
 }
 
 func TestLoadFileText(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "text")
 	body := []byte("hello world\n")
@@ -245,6 +259,7 @@ func TestLoadFileText(t *testing.T) {
 }
 
 func TestLoadFileYamlBytesMalformed(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "bad.yaml")
 	// Lone "&" — anchor marker with no anchor name. Errors cleanly in goccy v1.11.0
@@ -258,6 +273,7 @@ func TestLoadFileYamlBytesMalformed(t *testing.T) {
 }
 
 func TestLoadFileYamlBytesValid(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "good.yaml")
 	body := []byte("key: value\nlist:\n  - a\n  - b\n")

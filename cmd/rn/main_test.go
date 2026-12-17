@@ -7,6 +7,7 @@ import (
 	"testing"
 )
 
+//gavel:serial replaces os.Args
 func TestRNHelperProcess(t *testing.T) {
 	if os.Getenv("GO_WANT_HELPER_PROCESS_RN") != "1" {
 		return
@@ -41,6 +42,7 @@ func runRN(t *testing.T, dir string, args ...string) (string, error) {
 }
 
 func TestRNDryRunDoesNotRename(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	oldName := "report_old.txt"
 	newName := "report_new.txt"
@@ -63,6 +65,7 @@ func TestRNDryRunDoesNotRename(t *testing.T) {
 }
 
 func TestRNForceRenamesFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	oldName := "report_old.txt"
 	newName := "report_new.txt"

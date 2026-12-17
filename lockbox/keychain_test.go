@@ -9,6 +9,7 @@ import (
 )
 
 func TestSecurityKeyStoreBuildsExpectedArguments(t *testing.T) {
+	t.Parallel()
 	key := bytes.Repeat([]byte{0xab}, KeySize)
 	var calls [][]string
 	ks := SecurityKeyStore{Service: "demo", Exec: func(name string, args ...string) ([]byte, error) {
@@ -42,6 +43,7 @@ func TestSecurityKeyStoreBuildsExpectedArguments(t *testing.T) {
 }
 
 func TestSecurityKeyStoreMapsMissingItem(t *testing.T) {
+	t.Parallel()
 	ks := SecurityKeyStore{Service: "demo", Exec: func(string, ...string) ([]byte, error) {
 		return []byte("security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.\n"), errors.New("exit status 44")
 	}}
@@ -62,6 +64,7 @@ func TestSecurityKeyStoreMapsMissingItem(t *testing.T) {
 }
 
 func TestMemoryKeyStore(t *testing.T) {
+	t.Parallel()
 	var m MemoryKeyStore
 	if _, err := m.Get("x"); !errors.Is(err, ErrKeyNotFound) {
 		t.Fatalf("empty store: got %v", err)
@@ -83,6 +86,7 @@ func TestMemoryKeyStore(t *testing.T) {
 }
 
 func TestSecurityKeyStoreUsesItsOwnServiceName(t *testing.T) {
+	t.Parallel()
 	key := bytes.Repeat([]byte{0xcd}, KeySize)
 	var calls [][]string
 	ks := SecurityKeyStore{Service: "vault", Exec: func(name string, args ...string) ([]byte, error) {
@@ -112,6 +116,7 @@ func TestSecurityKeyStoreUsesItsOwnServiceName(t *testing.T) {
 // A key store without a service name refuses every call before it runs the
 // security command, so no tool falls into another tool's keychain items.
 func TestSecurityKeyStoreRequiresAServiceName(t *testing.T) {
+	t.Parallel()
 	ran := false
 	ks := SecurityKeyStore{Exec: func(string, ...string) ([]byte, error) {
 		ran = true

@@ -28,6 +28,7 @@ func logged(action string) SaveInfo {
 }
 
 func TestStoreLifecycleWritesOnlyTheStoreFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, key := newTestStore(t, dir)
 	e, err := st.AddEntry("~/.bashrc", 0o644, "", Ownership{UID: 501, GID: 20, Owner: "tek1", Group: "staff"})
@@ -89,6 +90,7 @@ func TestStoreLifecycleWritesOnlyTheStoreFile(t *testing.T) {
 }
 
 func TestStoreVersionsDuplicatesAndTombstones(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, _ := newTestStore(t, dir)
 	defer st.Close()
@@ -172,6 +174,7 @@ func TestStoreVersionsDuplicatesAndTombstones(t *testing.T) {
 }
 
 func TestStoreSaveDetectsConcurrentWriter(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, key := newTestStore(t, dir)
 	if err := st.Save(); err != nil {
@@ -219,6 +222,7 @@ func TestStoreSaveDetectsConcurrentWriter(t *testing.T) {
 }
 
 func TestLoadRejectsWrongKeyAndForeignFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, _ := newTestStore(t, dir)
 	if err := st.Save(); err != nil {
@@ -276,6 +280,7 @@ func writeV1Store(t *testing.T, path string, key []byte, h Header, version strin
 }
 
 func TestLoadMigratesVersionOneInMemoryAndSaveWritesVersionThree(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "vault.store")
 	key := mustKey(t)
@@ -339,6 +344,7 @@ func TestLoadMigratesVersionOneInMemoryAndSaveWritesVersionThree(t *testing.T) {
 }
 
 func TestSetTargetRenamesAndRefusesCollision(t *testing.T) {
+	t.Parallel()
 	st, _ := newTestStore(t, t.TempDir())
 	defer st.Close()
 	a, err := st.AddEntry("dns/a.yaml", 0o600, "", UnknownOwnership)
@@ -387,6 +393,7 @@ func saveLogCount(t *testing.T, st *Store) int {
 }
 
 func TestSaveLoggedKeepsEveryRowAndLooksThemUp(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, key := newTestStore(t, dir)
 	defer st.Close()
@@ -436,6 +443,7 @@ func TestSaveLoggedKeepsEveryRowAndLooksThemUp(t *testing.T) {
 }
 
 func TestUnloggedSaveKeepsTheSaveLog(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "vault.store")
 	st, key := newTestStore(t, dir)
@@ -475,6 +483,7 @@ func TestUnloggedSaveKeepsTheSaveLog(t *testing.T) {
 }
 
 func TestLookupSaveOnAnEmptyLog(t *testing.T) {
+	t.Parallel()
 	st, _ := newTestStore(t, t.TempDir())
 	defer st.Close()
 	found, oldest, err := st.LookupSave("abc")
@@ -484,6 +493,7 @@ func TestLookupSaveOnAnEmptyLog(t *testing.T) {
 }
 
 func TestWriterVersionRoundTripsWithoutSchemaChange(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, key := newTestStore(t, dir)
 	if v, err := st.WriterVersion(); err != nil || v != "" {
@@ -561,6 +571,7 @@ func writeV2Store(t *testing.T, path string, key []byte, h Header) {
 }
 
 func TestLoadMigratesVersionTwoAndRecordsABaseline(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "vault.store")
 	key := mustKey(t)
@@ -635,6 +646,7 @@ func TestLoadMigratesVersionTwoAndRecordsABaseline(t *testing.T) {
 }
 
 func TestSaveLoggedRecordsParentAndTouchedEntriesOnly(t *testing.T) {
+	t.Parallel()
 	st, _ := newTestStore(t, t.TempDir())
 	defer st.Close()
 	var ids []int64
@@ -702,6 +714,7 @@ func TestSaveLoggedRecordsParentAndTouchedEntriesOnly(t *testing.T) {
 }
 
 func TestRemovedEntryKeepsItsHistory(t *testing.T) {
+	t.Parallel()
 	st, _ := newTestStore(t, t.TempDir())
 	defer st.Close()
 	e, err := st.AddEntry("~/.zshrc", 0o644, "", UnknownOwnership)
@@ -743,6 +756,7 @@ func TestRemovedEntryKeepsItsHistory(t *testing.T) {
 }
 
 func TestEntryHistoryAndEntriesAtFollowEachSave(t *testing.T) {
+	t.Parallel()
 	st, _ := newTestStore(t, t.TempDir())
 	defer st.Close()
 	e, err := st.AddEntry("dns/a.yaml", 0o644, "", UnknownOwnership)
@@ -799,6 +813,7 @@ func TestEntryHistoryAndEntriesAtFollowEachSave(t *testing.T) {
 }
 
 func TestRestoreReturnsAnEntryToARecordedSave(t *testing.T) {
+	t.Parallel()
 	st, _ := newTestStore(t, t.TempDir())
 	defer st.Close()
 	e, err := st.AddEntry("~/.gitconfig", 0o644, "", UnknownOwnership)
@@ -871,6 +886,7 @@ func TestRestoreReturnsAnEntryToARecordedSave(t *testing.T) {
 }
 
 func TestRestoreRefusesToDropContentAddedAfterTheSave(t *testing.T) {
+	t.Parallel()
 	st, _ := newTestStore(t, t.TempDir())
 	defer st.Close()
 	e, err := st.AddEntry("~/.empty", 0o644, "", UnknownOwnership)
@@ -925,6 +941,7 @@ func TestRestoreRefusesToDropContentAddedAfterTheSave(t *testing.T) {
 }
 
 func TestPurgeErasesARemovedEntrysContentAndKeepsItsHistory(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, key := newTestStore(t, dir)
 	defer st.Close()
@@ -1038,6 +1055,7 @@ func decryptedImage(t *testing.T, path string, key []byte) []byte {
 }
 
 func TestLoadMigratesVersionThreeToFive(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "vault.store")
 	st, key := newTestStore(t, dir)
@@ -1093,6 +1111,7 @@ func TestLoadMigratesVersionThreeToFive(t *testing.T) {
 }
 
 func TestLoadMigratesVersionFourToFive(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "vault.store")
 	st, key := newTestStore(t, dir)

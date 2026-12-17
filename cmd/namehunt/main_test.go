@@ -91,6 +91,7 @@ func newSiteServer(t *testing.T) (*httptest.Server, *atomic.Int32) {
 }
 
 func TestPatternClassesExpandToEveryCombination(t *testing.T) {
+	t.Parallel()
 	got, err := expandPattern("[qk][aeou][qk][aeou]")
 	if err != nil {
 		t.Fatal(err)
@@ -112,6 +113,7 @@ func TestPatternClassesExpandToEveryCombination(t *testing.T) {
 }
 
 func TestMalformedPatternIsRejected(t *testing.T) {
+	t.Parallel()
 	for _, p := range []string{"[qk", "[]", "ab]", "[qk][", "]"} {
 		if _, err := expandPattern(p); err == nil {
 			t.Errorf("expandPattern(%q) accepted a malformed pattern", p)
@@ -120,6 +122,7 @@ func TestMalformedPatternIsRejected(t *testing.T) {
 }
 
 func TestRetiredScansReproduceCandidateCounts(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		args []string
 		want int
@@ -140,6 +143,7 @@ func TestRetiredScansReproduceCandidateCounts(t *testing.T) {
 }
 
 func TestDryRunPrintsCandidatesWithoutRequests(t *testing.T) {
+	t.Parallel()
 	srv, hits := newSiteServer(t)
 	r := runWith(t, "", srv.Client(), "", "-n", srv.URL+"/{}", "kaqe")
 	if r.code != 0 || r.stdout != "kaqe\n" {
@@ -154,6 +158,7 @@ func TestDryRunPrintsCandidatesWithoutRequests(t *testing.T) {
 }
 
 func TestFiltersKeepDistinctAndRequiredCharacters(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name     string
 		distinct bool
@@ -175,6 +180,7 @@ func TestFiltersKeepDistinctAndRequiredCharacters(t *testing.T) {
 }
 
 func TestLiteralExcludedByFilterExitsTwo(t *testing.T) {
+	t.Parallel()
 	r := runWith(t, "", nil, "", "-d", "github", "kaak")
 	if r.code != 2 || !strings.Contains(r.stderr, "excluded") {
 		t.Errorf("filtered literal = exit %d, stderr %q; want 2 and an excluded message", r.code, r.stderr)
@@ -182,6 +188,7 @@ func TestLiteralExcludedByFilterExitsTwo(t *testing.T) {
 }
 
 func TestStdinCandidatesSkipBlankLines(t *testing.T) {
+	t.Parallel()
 	r := runWith(t, "", nil, "kaqe\n\n  qake \n", "-n", "github", "-")
 	if r.code != 0 || r.stdout != "kaqe\nqake\n" {
 		t.Errorf("stdin candidates = exit %d, stdout %q; want 0 and kaqe, qake", r.code, r.stdout)
@@ -189,6 +196,7 @@ func TestStdinCandidatesSkipBlankLines(t *testing.T) {
 }
 
 func TestSiteResolutionPrefersFileOverBuiltIn(t *testing.T) {
+	t.Parallel()
 	p := writeSites(t, "reddit https://www.reddit.com/user/{}\ngithub https://example.test/{} 404,410\n")
 	sites, err := loadSites(p)
 	if err != nil {
@@ -221,6 +229,7 @@ func TestSiteResolutionPrefersFileOverBuiltIn(t *testing.T) {
 }
 
 func TestTemplateMustBeAbsoluteHTTP(t *testing.T) {
+	t.Parallel()
 	for _, bad := range []string{"example.com/{}", "ftp://example.com/{}", "https://example.com/u", "https:///{}", "{}"} {
 		if err := validateTemplate(bad); err == nil {
 			t.Errorf("validateTemplate(%q) accepted a bad template", bad)
@@ -234,6 +243,7 @@ func TestTemplateMustBeAbsoluteHTTP(t *testing.T) {
 }
 
 func TestSitesFileParsing(t *testing.T) {
+	t.Parallel()
 	sites, err := parseSites(strings.NewReader("# comment\n\n  reddit   https://www.reddit.com/user/{}   404,410  \nplain https://p.test/{}\n"), "sites")
 	if err != nil {
 		t.Fatal(err)
@@ -268,6 +278,7 @@ func TestSitesFileParsing(t *testing.T) {
 }
 
 func TestFreeCodePrecedence(t *testing.T) {
+	t.Parallel()
 	srv, _ := newSiteServer(t)
 	p := writeSites(t, "mysite "+srv.URL+"/{} 410\n")
 	if r := runWith(t, p, srv.Client(), "", "mysite", "gone"); r.code != 0 || r.stdout != "gone: free "+srv.URL+"/gone\n" {
@@ -282,6 +293,7 @@ func TestFreeCodePrecedence(t *testing.T) {
 }
 
 func TestClassificationOutcomes(t *testing.T) {
+	t.Parallel()
 	srv, _ := newSiteServer(t)
 	tmpl := srv.URL + "/{}"
 	cases := []struct {
@@ -308,6 +320,7 @@ func TestClassificationOutcomes(t *testing.T) {
 	}
 }
 
+//gavel:serial uses a closed local port that a parallel test's server could take
 func TestTransportErrorIsUnknownAfterRetries(t *testing.T) {
 	dead := httptest.NewServer(http.NotFoundHandler())
 	url := dead.URL
@@ -322,6 +335,7 @@ func TestTransportErrorIsUnknownAfterRetries(t *testing.T) {
 }
 
 func TestScanPrintsFreeNamesAndSummary(t *testing.T) {
+	t.Parallel()
 	srv, _ := newSiteServer(t)
 	tmpl := srv.URL + "/{}"
 	r := runWith(t, "", srv.Client(), "free\ntaken\nforbidden\n", tmpl, "-")
@@ -338,6 +352,7 @@ func TestScanPrintsFreeNamesAndSummary(t *testing.T) {
 }
 
 func TestPauseBetweenRequestsDefaultsTo300ms(t *testing.T) {
+	t.Parallel()
 	srv, _ := newSiteServer(t)
 	tmpl := srv.URL + "/{}"
 	cases := []struct {
@@ -360,6 +375,7 @@ func TestPauseBetweenRequestsDefaultsTo300ms(t *testing.T) {
 }
 
 func TestBadInputExitsTwoWithoutRequests(t *testing.T) {
+	t.Parallel()
 	srv, hits := newSiteServer(t)
 	cases := [][]string{
 		{"nosuchsite", "kaqe"},
@@ -386,6 +402,7 @@ func TestBadInputExitsTwoWithoutRequests(t *testing.T) {
 }
 
 func TestListShowsFileAndBuiltInSites(t *testing.T) {
+	t.Parallel()
 	p := writeSites(t, "reddit https://www.reddit.com/user/{}\ngithub https://example.test/{}\n")
 	r := runWith(t, p, nil, "", "-l")
 	if r.code != 0 {
@@ -422,6 +439,7 @@ func TestListShowsFileAndBuiltInSites(t *testing.T) {
 }
 
 func TestHelpOpensLikeOtherUtilitiesAndListsEveryFlag(t *testing.T) {
+	t.Parallel()
 	flags := []string{"-d, --distinct", "-r, --require CHARS", "-n, --dry-run", "-f, --free CODES", "-w, --wait MS", "-l, --list", "-v, --version"}
 	header := "namehunt v" + programVersion + "\nFind free usernames on any site with a predictable profile URL\ngithub.com/queone/gkit/tree/main/cmd/namehunt\n\nUsage\n  "
 	bare := runWith(t, "", nil, "")
@@ -455,6 +473,7 @@ func TestHelpOpensLikeOtherUtilitiesAndListsEveryFlag(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestSitesPathHonorsXDGConfigHome(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
@@ -470,6 +489,7 @@ func TestSitesPathHonorsXDGConfigHome(t *testing.T) {
 }
 
 func TestArchiveIsBuiltInWithDetailsProfile(t *testing.T) {
+	t.Parallel()
 	sites, err := loadSites(filepath.Join(t.TempDir(), "missing"))
 	if err != nil {
 		t.Fatal(err)
@@ -490,6 +510,7 @@ func TestArchiveIsBuiltInWithDetailsProfile(t *testing.T) {
 }
 
 func TestMissingSitesFileIsSeeded(t *testing.T) {
+	t.Parallel()
 	srv, _ := newSiteServer(t)
 	for _, args := range [][]string{{"-l"}, {"-n", "github", "kaqe"}, {srv.URL + "/{}", "free"}} {
 		p := filepath.Join(t.TempDir(), "cfg", "namehunt", "sites")
@@ -552,6 +573,7 @@ func TestMissingSitesFileIsSeeded(t *testing.T) {
 }
 
 func TestSeedFailureWarnsAndContinues(t *testing.T) {
+	t.Parallel()
 	blocker := filepath.Join(t.TempDir(), "notadir")
 	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
@@ -570,6 +592,7 @@ func TestSeedFailureWarnsAndContinues(t *testing.T) {
 }
 
 func TestExistingSitesFileIsUntouched(t *testing.T) {
+	t.Parallel()
 	srv, _ := newSiteServer(t)
 	content := "mysite " + srv.URL + "/{}\n"
 	p := writeSites(t, content)
@@ -590,6 +613,7 @@ func TestExistingSitesFileIsUntouched(t *testing.T) {
 }
 
 func TestSitesFileProfileFieldByShape(t *testing.T) {
+	t.Parallel()
 	good := "a https://a.test/{} https://a.test/u/{}\nb https://b.test/{} 404,410 https://b.test/u/{}\nc https://c.test/{} https://c.test/u/{} 410\n"
 	sites, err := parseSites(strings.NewReader(good), "sites")
 	want := []site{
@@ -630,6 +654,7 @@ func TestSitesFileProfileFieldByShape(t *testing.T) {
 }
 
 func TestFreeOutputShowsProfileURLAndSignupNote(t *testing.T) {
+	t.Parallel()
 	srv, _ := newSiteServer(t)
 	p := writeSites(t, "mysite "+srv.URL+"/{} https://p.test/u/{}\n")
 	r := runWith(t, p, srv.Client(), "", "mysite", "free")
@@ -664,6 +689,7 @@ func TestFreeOutputShowsProfileURLAndSignupNote(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

@@ -18,6 +18,7 @@ import (
 
 // AT1 — parseOffset syntax, duration-independent.
 func TestParseOffset(t *testing.T) {
+	t.Parallel()
 	ok := []struct {
 		in    string
 		secs  int
@@ -50,6 +51,7 @@ func TestParseOffset(t *testing.T) {
 
 // AT2 — validateTimestamp duration gate for 3-component forms.
 func TestValidateTimestampDurationGate(t *testing.T) {
+	t.Parallel()
 	if err := validateTimestamp(3, 3000); err == nil {
 		t.Error("expected rejection of HH:MM:SS when duration <= 3600")
 	}
@@ -67,6 +69,7 @@ func TestValidateTimestampDurationGate(t *testing.T) {
 // AT3 — resolveEnd: literal "end" yields the whole-second duration; a timestamp
 // is parsed; an out-of-syntax token errors.
 func TestResolveEnd(t *testing.T) {
+	t.Parallel()
 	if got, err := resolveEnd("end", 600.9); err != nil || got != 600 {
 		t.Errorf(`resolveEnd("end", 600.9) = (%d, %v), want (600, nil)`, got, err)
 	}
@@ -80,6 +83,7 @@ func TestResolveEnd(t *testing.T) {
 
 // AT4 — clip/cut bounds, including the cut whole-video guard.
 func TestValidateClipCut(t *testing.T) {
+	t.Parallel()
 	const d = 600.0
 	clip := []struct {
 		name       string
@@ -126,6 +130,7 @@ func TestValidateClipCut(t *testing.T) {
 
 // AT5 — keep produces exact argv per resolved bounds, fast and accurate.
 func TestKeepPlans(t *testing.T) {
+	t.Parallel()
 	const in, out = "in.mp4", "in_1.mp4"
 	const d = 600.0
 
@@ -165,6 +170,7 @@ func TestKeepPlans(t *testing.T) {
 
 // AT6 — cut reductions and interior concat/filter shapes.
 func TestCutPlans(t *testing.T) {
+	t.Parallel()
 	const in, out, tmp = "in.mp4", "in_1.mp4", "/tmp/vt"
 	const d = 600.0
 
@@ -215,6 +221,7 @@ func TestCutPlans(t *testing.T) {
 // keep/drop argv is pinned byte-for-byte for each command form, so a future
 // engine change cannot silently alter the ffmpeg invocations.
 func TestKeepDropArgvPinned(t *testing.T) {
+	t.Parallel()
 	const in, out, tmp = "in.mp4", "in_1.mp4", "/tmp/vt"
 	const d = 600.0
 
@@ -251,6 +258,7 @@ func TestKeepDropArgvPinned(t *testing.T) {
 
 // AT8 — output name derivation.
 func TestDeriveOutputName(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"SOURCE1.mp4": "SOURCE_1.mp4",
 		"april12.mp4": "april_12.mp4",
@@ -265,6 +273,8 @@ func TestDeriveOutputName(t *testing.T) {
 }
 
 // AT9 — overwrite protection errors without invoking ffmpeg.
+//
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestOverwriteProtection(t *testing.T) {
 	dir := t.TempDir()
 	input := filepath.Join(dir, "clip0.mp4")
@@ -284,6 +294,8 @@ func TestOverwriteProtection(t *testing.T) {
 }
 
 // AT10 — whole-file clip byte-copies without invoking ffmpeg.
+//
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestWholeFileByteCopy(t *testing.T) {
 	dir := t.TempDir()
 	input := filepath.Join(dir, "clip0.mp4")
@@ -305,6 +317,8 @@ func TestWholeFileByteCopy(t *testing.T) {
 }
 
 // AT11 — accurate vs copy routing reaches ffmpeg.
+//
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestAccurateVsCopyRouting(t *testing.T) {
 	check := func(accurate bool, wantFlag, notFlag string) {
 		dir := t.TempDir()
@@ -333,6 +347,8 @@ func TestAccurateVsCopyRouting(t *testing.T) {
 
 // AT12 — tools missing prints the brew hint and fails before any work, for both
 // Keep and Drop.
+//
+//gavel:serial replaces package variable lookPath
 func TestToolMissing(t *testing.T) {
 	restore := lookPath
 	defer func() { lookPath = restore }()
@@ -350,6 +366,8 @@ func TestToolMissing(t *testing.T) {
 }
 
 // AT13 — interior cut temp dir cleaned up on success and on failure.
+//
+//gavel:serial replaces package variables lookPath, makeTempDir, runFFmpeg, runFFprobe
 func TestCutTempCleanup(t *testing.T) {
 	run13 := func(fail bool) string {
 		dir := t.TempDir()
@@ -389,6 +407,8 @@ func TestCutTempCleanup(t *testing.T) {
 
 // AT18 — END is optional: the two-positional form (END omitted) runs to the
 // source end, matching the explicit literal "end".
+//
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestOptionalEndEquivalence(t *testing.T) {
 	dir := t.TempDir()
 
@@ -420,6 +440,7 @@ func TestOptionalEndEquivalence(t *testing.T) {
 // command form and the whole-file note, and the two tools' screens are identical
 // apart from the header line and which command column is highlighted.
 func TestUsage(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"vkeep", "vdrop"} {
 		if err := Help(name, "0.1.0").Check(); err != nil {
 			t.Errorf("%s help breaks the shared standard: %v", name, err)
@@ -470,6 +491,7 @@ func TestUsage(t *testing.T) {
 }
 
 func TestUsageREADMECheatsheets(t *testing.T) {
+	t.Parallel()
 	var cheat []help.Row
 	for _, s := range Help("vkeep", "0.1.0").Sections {
 		if s.Title == "Cheatsheet" {
@@ -501,6 +523,7 @@ func TestUsageREADMECheatsheets(t *testing.T) {
 // AT1 — crossfadeFilter emits the xfade/acrossfade graph with the transition
 // beginning dur seconds before the cut (offset = start - dur).
 func TestCrossfadeFilter(t *testing.T) {
+	t.Parallel()
 	got := crossfadeFilter(60, 300, 1)
 	for _, want := range []string{
 		"[0:v]trim=0:60",
@@ -522,6 +545,8 @@ func TestCrossfadeFilter(t *testing.T) {
 
 // AT2 — Drop with crossfade > 0 routes to the single filter-complex re-encode
 // (no concat list); crossfade == 0 keeps the existing hard-cut plan.
+//
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestCrossfadeRouting(t *testing.T) {
 	dir := t.TempDir()
 	input := filepath.Join(dir, "clip7.mp4")
@@ -549,6 +574,7 @@ func TestCrossfadeRouting(t *testing.T) {
 // AT3/AT4 — crossfade is interior-only and its duration must fit both kept
 // segments.
 func TestCrossfadeValidation(t *testing.T) {
+	t.Parallel()
 	const d = 600.0
 	if err := validateCrossfade(0, 300, d, 1); err == nil {
 		t.Error("crossfade should be rejected for a left-edge drop")
@@ -643,6 +669,7 @@ func stubTools(t *testing.T, probeOut string) *[][]string {
 	return &calls
 }
 
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestProbeFormatReturnsTrimmedFormatName(t *testing.T) {
 	stubTools(t, "  matroska,webm  ")
 	got, err := ProbeFormat("clip.webm")
@@ -654,6 +681,7 @@ func TestProbeFormatReturnsTrimmedFormatName(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestProbeFormatWrapsProbeFailure(t *testing.T) {
 	stubTools(t, "")
 	runFFprobe = func([]string) ([]byte, error) { return nil, errors.New("exit status 1") }
@@ -662,6 +690,7 @@ func TestProbeFormatWrapsProbeFailure(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestTranscodeRunsArgvAndPrintsSummary(t *testing.T) {
 	calls := stubTools(t, "12.0")
 	dir := t.TempDir()
@@ -682,6 +711,7 @@ func TestTranscodeRunsArgvAndPrintsSummary(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestTranscodeRefusesExistingOutput(t *testing.T) {
 	calls := stubTools(t, "12.0")
 	dir := t.TempDir()
@@ -701,6 +731,7 @@ func TestTranscodeRefusesExistingOutput(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables lookPath, runFFmpeg, runFFprobe
 func TestTranscodeRejectsMissingInput(t *testing.T) {
 	stubTools(t, "12.0")
 	err := Transcode(filepath.Join(t.TempDir(), "missing.webm"), "x.mp4", nil)
@@ -710,6 +741,7 @@ func TestTranscodeRejectsMissingInput(t *testing.T) {
 }
 
 func TestRenderSummaryUsesThousandsSeparators(t *testing.T) {
+	t.Parallel()
 	got := renderSummary([]fileStat{{label: "input", name: "a.mp4", size: 1234567, seconds: 61}})
 	if !strings.Contains(got, "1,234,567") || !strings.Contains(got, "00:01:01") {
 		t.Errorf("renderSummary = %q, want separators and HH:MM:SS", got)

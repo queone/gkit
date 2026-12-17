@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+//gavel:serial replaces os.Args
 func TestVersionAliases(t *testing.T) {
 	const envName = "GKIT_DAYS_VERSION_FLAG"
 	if flag := os.Getenv(envName); flag != "" {
@@ -43,12 +44,15 @@ func TestVersionAliases(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}
 }
 
 // days DATE +N prints the date N days after DATE, and -N counts back.
+//
+//gavel:serial replaces os.Args
 func TestDateWithOffsetPrintsDate(t *testing.T) {
 	const envName = "GKIT_DAYS_DATE_OFFSET_ARGS"
 	if args := os.Getenv(envName); args != "" {

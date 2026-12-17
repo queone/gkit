@@ -32,6 +32,7 @@ func captureStdout(t *testing.T, fn func()) string {
 }
 
 func TestValidDateAcceptsAndRejects(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		in     string
 		layout string
@@ -52,6 +53,7 @@ func TestValidDateAcceptsAndRejects(t *testing.T) {
 }
 
 func TestGetDaysSinceOrTo(t *testing.T) {
+	t.Parallel()
 	now := time.Now().UTC()
 	fiveDaysAgo := now.AddDate(0, 0, -5).Format("2006-01-02")
 	fiveDaysFuture := now.AddDate(0, 0, 5).Format("2006-01-02")
@@ -69,6 +71,7 @@ func TestGetDaysSinceOrTo(t *testing.T) {
 }
 
 func TestGetDateInDaysOffsets(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	wantPlus := now.AddDate(0, 0, 5).Format("2006-01-02")
 	wantMinus := now.AddDate(0, 0, -3).Format("2006-01-02")
@@ -91,6 +94,7 @@ func TestGetDateInDaysOffsets(t *testing.T) {
 }
 
 func TestGetDaysBetweenLeapYear(t *testing.T) {
+	t.Parallel()
 	if got, err := getDaysBetween("2024-01-01", "2024-12-31"); err != nil || got != 365 {
 		t.Errorf("getDaysBetween(2024-01-01, 2024-12-31) = (%d, %v), want (365, nil)", got, err)
 	}
@@ -100,18 +104,21 @@ func TestGetDaysBetweenLeapYear(t *testing.T) {
 }
 
 func TestGetDateInDaysBadInput(t *testing.T) {
+	t.Parallel()
 	if _, err := getDateInDays("not-a-number"); err == nil {
 		t.Errorf("getDateInDays(\"not-a-number\") returned nil err")
 	}
 }
 
 func TestGetDaysSinceOrToBadInput(t *testing.T) {
+	t.Parallel()
 	if _, err := getDaysSinceOrTo("not-a-date"); err == nil {
 		t.Errorf("getDaysSinceOrTo(\"not-a-date\") returned nil err")
 	}
 }
 
 func TestGetDaysBetweenBadInput(t *testing.T) {
+	t.Parallel()
 	if _, err := getDaysBetween("bad", "2026-01-01"); err == nil {
 		t.Errorf("getDaysBetween(\"bad\", \"2026-01-01\") returned nil err")
 	}
@@ -121,6 +128,7 @@ func TestGetDaysBetweenBadInput(t *testing.T) {
 }
 
 func TestNoPanicsInDates(t *testing.T) {
+	t.Parallel()
 	body, err := os.ReadFile("dates.go")
 	if err != nil {
 		t.Fatalf("read dates.go: %v", err)
@@ -130,6 +138,7 @@ func TestNoPanicsInDates(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stdout
 func TestPrintDaysFormatting(t *testing.T) {
 	out := captureStdout(t, func() { printDays(400) })
 	want := "400 (1 years + 34 days)\n"
@@ -143,6 +152,7 @@ func TestPrintDaysFormatting(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Stdout
 func TestPrintDaysNegative(t *testing.T) {
 	out := captureStdout(t, func() { printDays(-400) })
 	want := "-400 (1 years + 34 days)\n"
@@ -152,6 +162,7 @@ func TestPrintDaysNegative(t *testing.T) {
 }
 
 func TestNoQueoneUtlImport(t *testing.T) {
+	t.Parallel()
 	// Production-code contract: main.go and dates.go must not import queone/utl.
 	for _, f := range []string{"main.go", "dates.go"} {
 		body, err := os.ReadFile(f)
@@ -166,6 +177,7 @@ func TestNoQueoneUtlImport(t *testing.T) {
 }
 
 func TestGetDateFromDate(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		date, offset, want string
 	}{
@@ -189,6 +201,7 @@ func TestGetDateFromDate(t *testing.T) {
 }
 
 func TestGetDateFromDateRejectsBadInput(t *testing.T) {
+	t.Parallel()
 	if _, err := getDateFromDate("2027-01-15", "ninety"); err == nil {
 		t.Error("bad offset: want error, got nil")
 	}

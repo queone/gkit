@@ -50,6 +50,7 @@ var plainSample = strings.Join([]string{
 	"",
 }, "\n")
 
+//gavel:serial changes the color package's settings
 func TestPlainRenderingFollowsTheStandardLayout(t *testing.T) {
 	forceColor(t, false)
 	got := sample().String()
@@ -61,6 +62,7 @@ func TestPlainRenderingFollowsTheStandardLayout(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the color package's settings
 func TestColorRenderingUsesOneSequencePerSpan(t *testing.T) {
 	forceColor(t, true)
 	got := sample().String()
@@ -90,6 +92,7 @@ func TestColorRenderingUsesOneSequencePerSpan(t *testing.T) {
 }
 
 func TestRowsAlignMeaningsTwoPastTheLongestForm(t *testing.T) {
+	t.Parallel()
 	got := Rows(Row{"a", "x"}, Row{"abc", "y"}, Row{"ab", ""})
 	want := []string{"a    x", "abc  y", "ab"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
@@ -97,6 +100,7 @@ func TestRowsAlignMeaningsTwoPastTheLongestForm(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the color package's settings
 func TestOptionsIsCreatedAfterUsageAndCommandsWhenAbsent(t *testing.T) {
 	forceColor(t, false)
 	d := Doc{Name: "demo", Version: "1.0.0", Description: "Demo", URL: URL("demo"), Sections: []Section{
@@ -115,6 +119,7 @@ func TestOptionsIsCreatedAfterUsageAndCommandsWhenAbsent(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the color package's settings
 func TestSectionLinesFollowRowsAfterOneBlankLine(t *testing.T) {
 	forceColor(t, false)
 	d := sample()
@@ -127,6 +132,7 @@ func TestSectionLinesFollowRowsAfterOneBlankLine(t *testing.T) {
 }
 
 func TestCheckAcceptsConformingDocs(t *testing.T) {
+	t.Parallel()
 	docs := map[string]Doc{"sample": sample()}
 	custom := sample()
 	custom.Sections = []Section{custom.Sections[0], custom.Sections[1], {Title: "Cheatsheet", Lines: []string{"x"}}, custom.Sections[2]}
@@ -142,6 +148,7 @@ func TestCheckAcceptsConformingDocs(t *testing.T) {
 }
 
 func TestCheckRejectsEachDefect(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		mutate func(*Doc)
@@ -182,6 +189,7 @@ func TestCheckRejectsEachDefect(t *testing.T) {
 // Check accepts any repository URL that ends in the utility's name, so tools
 // in other repos pass the same standard, and rejects every other URL.
 func TestCheckAcceptsAnyRepositoryURLEndingInTheName(t *testing.T) {
+	t.Parallel()
 	for _, url := range []string{"github.com/queone/demo", URL("demo")} {
 		d := sample()
 		d.URL = url

@@ -62,6 +62,7 @@ func writeFile(t *testing.T, dir, name, content string) string {
 }
 
 func TestCommatize(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		in, want string
 	}{
@@ -88,6 +89,7 @@ func TestCommatize(t *testing.T) {
 }
 
 func TestToFloat(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		in   string
 		want float64
@@ -107,6 +109,7 @@ func TestToFloat(t *testing.T) {
 }
 
 func TestIsRetotalOutput(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 
 	mco := filepath.Join(dir, "output.txt")
@@ -195,6 +198,7 @@ func totalRow(t *testing.T, result string) string {
 	return ""
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestCSVInput(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "in.csv")
@@ -228,6 +232,7 @@ func TestCSVInput(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestAlignedInput(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "in.dat")
@@ -252,6 +257,7 @@ func TestAlignedInput(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestSkipTotalAndHeaderRows(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "in.csv")
@@ -288,6 +294,7 @@ func TestSkipTotalAndHeaderRows(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestEmptyFields(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "in.csv")
@@ -315,6 +322,7 @@ func TestEmptyFields(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestPrecommatizedInput(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "in.csv")
@@ -338,6 +346,7 @@ func TestPrecommatizedInput(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestOutputAlignment(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "in.csv")
@@ -365,6 +374,7 @@ func TestOutputAlignment(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestAllNumericTwoDecimalPlaces(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "in.csv")
@@ -398,6 +408,7 @@ func TestAllNumericTwoDecimalPlaces(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestCSVMixedCaseHeaders(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "in.csv")
@@ -431,6 +442,7 @@ func TestCSVMixedCaseHeaders(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestConsolidationStemOutputAndSignature(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "budget.csv")
@@ -458,6 +470,7 @@ func TestConsolidationStemOutputAndSignature(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestConsolidationNoClobber(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "budget.csv")
@@ -473,6 +486,7 @@ func TestConsolidationNoClobber(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallyMode(t *testing.T) {
 	dir := t.TempDir()
 	budget := filepath.Join(dir, "budget.txt")
@@ -513,6 +527,7 @@ func TestRetallyMode(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallyDropsOldTotal(t *testing.T) {
 	dir := t.TempDir()
 	budget := filepath.Join(dir, "budget.txt")
@@ -549,6 +564,7 @@ func TestRetallyDropsOldTotal(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallySloppyEntries(t *testing.T) {
 	dir := t.TempDir()
 	budget := filepath.Join(dir, "budget.txt")
@@ -583,6 +599,7 @@ func TestRetallySloppyEntries(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallyRequiresSignature(t *testing.T) {
 	dir := t.TempDir()
 
@@ -621,6 +638,7 @@ func TestRetallyRequiresSignature(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallyIdempotent(t *testing.T) {
 	dir := t.TempDir()
 	budget := filepath.Join(dir, "b.txt")
@@ -653,6 +671,7 @@ func TestRetallyIdempotent(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestSignatureNotCountedAsDataRow(t *testing.T) {
 	dir := t.TempDir()
 	budget := filepath.Join(dir, "b.txt")
@@ -687,6 +706,8 @@ func TestSignatureNotCountedAsDataRow(t *testing.T) {
 
 // An older 4-column file gains a METHOD column of placeholders, keeps its
 // notes, and ends with the current signature.
+//
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallyAddsMethodToFourColumnFile(t *testing.T) {
 	dir := t.TempDir()
 	budget := writeFile(t, dir, "b.txt", legacySigned(table(fourColumnHeader,
@@ -713,6 +734,8 @@ func TestRetallyAddsMethodToFourColumnFile(t *testing.T) {
 
 // METHOD values survive re-tally, and each entry lands in the column it lines
 // up with, whatever cells are empty.
+//
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallyKeepsAndFillsMethod(t *testing.T) {
 	dir := t.TempDir()
 	budget := writeFile(t, dir, "b.txt", signed(table(methodHeader,
@@ -742,6 +765,7 @@ func TestRetallyKeepsAndFillsMethod(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallyPrintsChangedTotals(t *testing.T) {
 	tests := []struct {
 		name string
@@ -784,6 +808,7 @@ func TestRetallyPrintsChangedTotals(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallyAcceptsCurrentAndLegacyNote(t *testing.T) {
 	for name, wrap := range map[string]func(string) string{"current": signed, "legacy": legacySigned} {
 		t.Run(name, func(t *testing.T) {
@@ -806,6 +831,7 @@ func TestRetallyAcceptsCurrentAndLegacyNote(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestConsolidationWritesMethod(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -867,6 +893,8 @@ func TestConsolidationWritesMethod(t *testing.T) {
 
 // Drifted rows are placed by shape, rewritten lined up, and listed on stderr.
 // Each row below starts lined up and then gets one typical hand edit.
+//
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout; changes the color package's settings
 func TestRetallyRealignsDriftedRows(t *testing.T) {
 	defer color.SetEnabled(false)()
 	lines := strings.Split(table(methodHeader,
@@ -925,6 +953,7 @@ func TestRetallyRealignsDriftedRows(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout; changes the color package's settings
 func TestRealignNoticeIsYellowAndSingular(t *testing.T) {
 	lines := strings.Split(table(methodHeader,
 		[]string{"Rent", "1,200.00", "14,400.00", "-", "monthly"}), "\n")
@@ -948,6 +977,8 @@ func TestRealignNoticeIsYellowAndSingular(t *testing.T) {
 
 // Non-ASCII descriptions line up by character, so a re-tallied file passes the
 // alignment check again unchanged.
+//
+//gavel:serial changes the working folder; replaces os.Args; replaces os.Stderr and os.Stdout
 func TestRetallyLinesUpNonASCII(t *testing.T) {
 	dir := t.TempDir()
 	budget := writeFile(t, dir, "b.txt", signed(table(methodHeader,
@@ -977,6 +1008,7 @@ var ansiRE = regexp.MustCompile("\x1b\\[[0-9;]*m")
 func stripANSI(s string) string { return ansiRE.ReplaceAllString(s, "") }
 
 func TestUsageTextContent(t *testing.T) {
+	t.Parallel()
 	got := stripANSI(usageText())
 	if !strings.Contains(got, programName+" v"+programVersion) {
 		t.Errorf("usage screen missing version line %q:\n%s", programName+" v"+programVersion, got)
@@ -991,6 +1023,8 @@ func TestUsageTextContent(t *testing.T) {
 
 // TestUsageScreenExitsZero re-execs the test binary so it can observe the
 // os.Exit(0) from the information-screen paths (-h, --help, wrong arg count).
+//
+//gavel:serial replaces os.Args
 func TestUsageScreenExitsZero(t *testing.T) {
 	if mode := os.Getenv("RETOTAL_USAGE_MODE"); mode != "" {
 		switch mode {
@@ -1026,6 +1060,7 @@ func TestUsageScreenExitsZero(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Args
 func TestVersionAliases(t *testing.T) {
 	const envName = "GKIT_RETOTAL_VERSION_FLAG"
 	if flag := os.Getenv(envName); flag != "" {
@@ -1061,6 +1096,7 @@ func TestVersionAliases(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

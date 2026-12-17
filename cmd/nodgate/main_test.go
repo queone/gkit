@@ -152,6 +152,7 @@ func runNodgate(args []string) (int, string) {
 	return code, out.String()
 }
 
+//gavel:serial sets environment variables
 func TestApprovedRequestExitsZero(t *testing.T) {
 	e := newEnv(t, "sign")
 	code, out := runNodgate(e.args("-a", "run-command", "-r", "example/app", "-s", "s1", "-R", "why", "-t", "90s", "--", "make test"))
@@ -188,6 +189,7 @@ func TestApprovedRequestExitsZero(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestDenialsExitTwo(t *testing.T) {
 	for _, c := range []struct{ name, mode, timeout, why string }{
 		{"no signature", "none", "10s", "nod wrote no signature"},
@@ -222,6 +224,7 @@ func TestDenialsExitTwo(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestSetupErrorsExitTwoWithoutAskingNod(t *testing.T) {
 	valid := []string{"-a", "run-command", "-r", "example/app", "-s", "s1", "--", "make test"}
 	cases := map[string]func(e *env) []string{
@@ -273,6 +276,7 @@ func TestSetupErrorsExitTwoWithoutAskingNod(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestDefaultPathsFollowXDG(t *testing.T) {
 	check := func(t *testing.T, e env, pub, nonces string) {
 		t.Helper()
@@ -317,6 +321,7 @@ func TestDefaultPathsFollowXDG(t *testing.T) {
 }
 
 func TestHelpListsFlagsExitCodesAndWarnings(t *testing.T) {
+	t.Parallel()
 	h := helpText()
 	for _, want := range []string{
 		"-a, --action ACTION", "-r, --repo OWNER/NAME", "-s, --scope SCOPE", "-R, --reason TEXT",

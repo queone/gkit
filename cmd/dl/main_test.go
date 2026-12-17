@@ -11,6 +11,7 @@ import (
 )
 
 func TestDenoHintShownOnlyWhenDenoMissing(t *testing.T) {
+	t.Parallel()
 	missing := func(string) (string, error) { return "", exec.ErrNotFound }
 	found := func(string) (string, error) { return "/opt/homebrew/bin/deno", nil }
 
@@ -38,6 +39,7 @@ func mustParse(t *testing.T, args ...string) dlOptions {
 // The default selector tries the 360p rung in landscape, then the same rung
 // in portrait, then falls back to the smallest split or muxed format.
 func TestDefaultDownloadCapsAt360pInEitherOrientation(t *testing.T) {
+	t.Parallel()
 	got := ytDlpArgs(mustParse(t))
 	want := []string{
 		"-f", "bv*[vcodec^=avc1][height<=360][width<=640]+ba[ext=m4a]/b[ext=mp4][height<=360][width<=640]/b[height<=360][width<=640]" +
@@ -51,6 +53,7 @@ func TestDefaultDownloadCapsAt360pInEitherOrientation(t *testing.T) {
 }
 
 func TestCookiesFlagPassesBrowserToYtDlp(t *testing.T) {
+	t.Parallel()
 	for _, flag := range []string{"-c", "--cookies"} {
 		got := ytDlpArgs(mustParse(t, flag, "safari"))
 		tail := []string{"--cookies-from-browser", "safari", "https://example.com/v"}
@@ -64,6 +67,7 @@ func TestCookiesFlagPassesBrowserToYtDlp(t *testing.T) {
 }
 
 func TestCookiesFileParsesHostBrowserLines(t *testing.T) {
+	t.Parallel()
 	in := "# sites that need a login\n\nreddit.com safari\n  .Example.ORG  firefox \n"
 	got, err := parseCookieSites(strings.NewReader(in), "cookies")
 	if err != nil {
@@ -82,6 +86,7 @@ func TestCookiesFileParsesHostBrowserLines(t *testing.T) {
 }
 
 func TestSiteBrowserMatchesHostAndSubdomains(t *testing.T) {
+	t.Parallel()
 	sites := []cookieSite{{host: "reddit.com", browser: "safari"}, {host: "example.org", browser: "firefox"}}
 	cases := map[string]string{
 		"https://www.reddit.com/r/videos/comments/abc": "safari",
@@ -102,6 +107,7 @@ func TestSiteBrowserMatchesHostAndSubdomains(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestLoadCookieSitesReadsXDGFileOrNothing(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
@@ -132,6 +138,7 @@ func TestLoadCookieSitesReadsXDGFileOrNothing(t *testing.T) {
 }
 
 func TestOutputPathPlacesOnlyBareNamesInDownloadDir(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join("/home", "u", "Downloads")
 	cases := []struct{ name, dir, want string }{
 		{"v", dir, filepath.Join(dir, "v")},
@@ -148,6 +155,7 @@ func TestOutputPathPlacesOnlyBareNamesInDownloadDir(t *testing.T) {
 	}
 }
 
+//gavel:serial sets environment variables
 func TestDownloadDirPrefersXDGThenHomeDownloads(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -177,6 +185,7 @@ func TestDownloadDirPrefersXDGThenHomeDownloads(t *testing.T) {
 }
 
 func TestLoginWatcherFindsCookiesRequestSplitAcrossWrites(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	l := &loginWatcher{w: &out}
 	chunks := []string{
@@ -203,6 +212,7 @@ func TestLoginWatcherFindsCookiesRequestSplitAcrossWrites(t *testing.T) {
 }
 
 func TestLoginHintShownOnlyWhenLoginNeededWithoutCookies(t *testing.T) {
+	t.Parallel()
 	hint := loginHint(true, "")
 	if !strings.Contains(hint, "-c BROWSER") {
 		t.Errorf("login hint = %q, want it to name -c BROWSER", hint)
@@ -219,6 +229,7 @@ func TestLoginHintShownOnlyWhenLoginNeededWithoutCookies(t *testing.T) {
 }
 
 func TestSafariHintShownOnlyWhenCookieFileBlocked(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root opens files regardless of permissions")
 	}
@@ -270,6 +281,7 @@ func TestSafariHintShownOnlyWhenCookieFileBlocked(t *testing.T) {
 
 // Equal caps describe a square, so the swapped orientation adds nothing.
 func TestSquareCapsEmitOneOrientation(t *testing.T) {
+	t.Parallel()
 	want := "bv*[vcodec^=avc1][height<=480][width<=480]+ba[ext=m4a]/b[ext=mp4][height<=480][width<=480]/b[height<=480][width<=480]/wv+wa/w"
 	if got := buildFormat(mustParse(t, "-q", "480", "-w", "480")); got != want {
 		t.Errorf("-q 480 -w 480 format = %q, want %q", got, want)
@@ -277,6 +289,7 @@ func TestSquareCapsEmitOneOrientation(t *testing.T) {
 }
 
 func TestSingleDimensionDerivesOtherCapAt16x9(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		args []string
 		h, w int
@@ -296,6 +309,7 @@ func TestSingleDimensionDerivesOtherCapAt16x9(t *testing.T) {
 }
 
 func TestBestModeUncappedUnlessSized(t *testing.T) {
+	t.Parallel()
 	if got := buildFormat(mustParse(t, "-b")); got != formatBest {
 		t.Errorf("-b format = %q, want %q", got, formatBest)
 	}
@@ -308,6 +322,7 @@ func TestBestModeUncappedUnlessSized(t *testing.T) {
 }
 
 func TestParseDownloadArgsOrderingAndErrors(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{
 		{"-q", "480", "-b"},
 		{"-b", "-q", "480"},
@@ -348,6 +363,7 @@ func TestParseDownloadArgsOrderingAndErrors(t *testing.T) {
 }
 
 func TestFFmpegHighlighterColorsPostProcessingLines(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	h := &ffmpegHighlighter{w: &out}
 
@@ -383,6 +399,7 @@ func TestFFmpegHighlighterColorsPostProcessingLines(t *testing.T) {
 }
 
 func TestFFmpegHighlighterFlushOnEmptyBuffer(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	h := &ffmpegHighlighter{w: &out}
 	if err := h.Flush(); err != nil {
@@ -393,6 +410,7 @@ func TestFFmpegHighlighterFlushOnEmptyBuffer(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces os.Args
 func TestVersionAliases(t *testing.T) {
 	const envName = "GKIT_DL_VERSION_FLAG"
 	if flag := os.Getenv(envName); flag != "" {
@@ -428,6 +446,7 @@ func TestVersionAliases(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

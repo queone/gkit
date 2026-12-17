@@ -54,6 +54,7 @@ func touch(t *testing.T, name string) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables now, probeFormat, transcode
 func TestShrinkBuildsFfmpegArgumentsForMp4(t *testing.T) {
 	calls := stubSeams(t, mp4Format)
 	t.Chdir(t.TempDir())
@@ -71,6 +72,7 @@ func TestShrinkBuildsFfmpegArgumentsForMp4(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables now, probeFormat, transcode
 func TestShrinkRejectsNonMp4Container(t *testing.T) {
 	calls := stubSeams(t, "matroska,webm")
 	t.Chdir(t.TempDir())
@@ -84,6 +86,7 @@ func TestShrinkRejectsNonMp4Container(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables now, probeFormat, transcode
 func TestShrinkReportsProbeFailure(t *testing.T) {
 	stubSeams(t, mp4Format)
 	probeFormat = func(string) (string, error) { return "", errors.New("probing \"clip.mp4\": exit status 1") }
@@ -95,6 +98,7 @@ func TestShrinkReportsProbeFailure(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables now, probeFormat, transcode
 func TestShrinkRefusesExistingOutput(t *testing.T) {
 	calls := stubSeams(t, mp4Format)
 	t.Chdir(t.TempDir())
@@ -106,6 +110,7 @@ func TestShrinkRefusesExistingOutput(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder; replaces package variables now, probeFormat, transcode
 func TestShrinkRejectsMissingInput(t *testing.T) {
 	stubSeams(t, mp4Format)
 	t.Chdir(t.TempDir())
@@ -116,6 +121,7 @@ func TestShrinkRejectsMissingInput(t *testing.T) {
 }
 
 func TestVersionHelpAndBadFlags(t *testing.T) {
+	t.Parallel()
 	if r := runWith(t, "-v"); r.code != 0 || r.stdout != "vshrink v"+programVersion+"\n" {
 		t.Errorf("-v: exit %d stdout %q", r.code, r.stdout)
 	}
@@ -133,6 +139,7 @@ func TestVersionHelpAndBadFlags(t *testing.T) {
 }
 
 func TestOutputPathAppendsDateSuffix(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"clip.mp4":      "clip_20260908a.mp4",
 		"dir/movie.MP4": "dir/movie_20260908a.mp4",
@@ -149,6 +156,7 @@ func TestOutputPathAppendsDateSuffix(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}

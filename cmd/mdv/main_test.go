@@ -80,6 +80,7 @@ func writeInput(t *testing.T, name, content string) string {
 }
 
 func TestRenderGFMAndOmitRawHTML(t *testing.T) {
+	t.Parallel()
 	source := []byte(`# Heading
 
 ~~gone~~
@@ -126,6 +127,7 @@ func parseRenderedFragment(t *testing.T, rendered []byte) *goquery.Selection {
 }
 
 func TestRenderDetailsWithNestedGFM(t *testing.T) {
+	t.Parallel()
 	source := []byte(`<details>
 <summary>Raw samples</summary>
 
@@ -156,6 +158,7 @@ func TestRenderDetailsWithNestedGFM(t *testing.T) {
 }
 
 func TestRenderDetailsStripsAttributesAndUnsafeHTML(t *testing.T) {
+	t.Parallel()
 	source := []byte(`<script>alert("unsafe")</script>
 <div>raw</div>
 <iframe src="https://example.com"></iframe>
@@ -186,6 +189,7 @@ content
 }
 
 func TestRenderDetailsRemainIndependent(t *testing.T) {
+	t.Parallel()
 	source := []byte(`<details><summary>Raw samples</summary>
 
 | A |
@@ -226,6 +230,7 @@ func TestRenderDetailsRemainIndependent(t *testing.T) {
 }
 
 func TestRenderDetailsEdgeCases(t *testing.T) {
+	t.Parallel()
 	mixed := []byte(`<DETAILS data-x="discard"><SUMMARY>Repeated</SUMMARY>
 body
 <summary>Repeated</summary>
@@ -260,6 +265,7 @@ body
 }
 
 func TestRenderDetailsDoesNotRewriteCode(t *testing.T) {
+	t.Parallel()
 	source := []byte("```html\n<details open><summary>literal</summary></details>\n```\n\n" +
 		"    <details><summary>indented</summary></details>\n\n" +
 		"Inline `<details open>` remains literal.")
@@ -279,6 +285,7 @@ func TestRenderDetailsDoesNotRewriteCode(t *testing.T) {
 }
 
 func TestRenderDetailsDoesNotRewriteRawContainersOrComments(t *testing.T) {
+	t.Parallel()
 	source := []byte(`<!-- <details><summary>comment</summary></details> -->
 <script><details><summary>script</summary></details></script>
 <style><details><summary>style</summary></details></style>`)
@@ -292,6 +299,7 @@ func TestRenderDetailsDoesNotRewriteRawContainersOrComments(t *testing.T) {
 }
 
 func TestRenderDetailsRejectsMalformedClosingTag(t *testing.T) {
+	t.Parallel()
 	body, err := renderMarkdown([]byte(`<details><summary>Label</summary>body</details data-x="unsafe">`))
 	if err != nil {
 		t.Fatal(err)
@@ -302,6 +310,7 @@ func TestRenderDetailsRejectsMalformedClosingTag(t *testing.T) {
 }
 
 func TestBuildDocument(t *testing.T) {
+	t.Parallel()
 	path := writeInput(t, `title<&".md`, "# Hello")
 	page, err := buildDocument([]byte("# Hello"), path)
 	if err != nil {
@@ -324,6 +333,7 @@ func TestBuildDocument(t *testing.T) {
 }
 
 func TestFileBaseURL(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "space # percent% ü")
 	path := filepath.Join(dir, "input.md")
 	base, err := fileBaseURL(path)
@@ -353,6 +363,7 @@ func TestFileBaseURL(t *testing.T) {
 }
 
 func TestParseUsagePrecedenceAndLiteralPath(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{
 		nil,
 		{"-h"},
@@ -372,6 +383,7 @@ func TestParseUsagePrecedenceAndLiteralPath(t *testing.T) {
 }
 
 func TestParseOutputFormsAndFailures(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{
 		{"-o", "out.html", "in.md"},
 		{"--output", "out.html", "in.md"},
@@ -397,6 +409,7 @@ func TestParseOutputFormsAndFailures(t *testing.T) {
 }
 
 func TestParseSeveralInputs(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		args []string
 		want []string
@@ -427,6 +440,7 @@ func TestParseSeveralInputs(t *testing.T) {
 }
 
 func TestRunCLIUsageAndErrorStatus(t *testing.T) {
+	t.Parallel()
 	var stdout, stderr bytes.Buffer
 	if status := runCLI(nil, &stdout, &stderr); status != 0 {
 		t.Fatalf("usage status = %d", status)
@@ -453,6 +467,7 @@ func TestRunCLIUsageAndErrorStatus(t *testing.T) {
 }
 
 func TestRunCLIVersionAliases(t *testing.T) {
+	t.Parallel()
 	for _, flag := range []string{"-v", "--version"} {
 		t.Run(flag, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
@@ -470,6 +485,7 @@ func TestRunCLIVersionAliases(t *testing.T) {
 }
 
 func TestRunCLISpecialFlagPrecedence(t *testing.T) {
+	t.Parallel()
 	var stdout, stderr bytes.Buffer
 	if status := runCLI([]string{"--help", "--version"}, &stdout, &stderr); status != 0 {
 		t.Fatalf("help-first status = %d, want 0", status)
@@ -491,6 +507,7 @@ func TestRunCLISpecialFlagPrecedence(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestResolveInputTypesAndSymlink(t *testing.T) {
 	restoreGlobals(t)
 	evaluateSymlinks = func(string) (string, error) { return "resolved.md", nil }
@@ -527,6 +544,7 @@ func TestResolveInputTypesAndSymlink(t *testing.T) {
 }
 
 func TestResolveMissingAndDanglingInput(t *testing.T) {
+	t.Parallel()
 	for _, path := range []string{filepath.Join(t.TempDir(), "missing.md")} {
 		if _, err := resolveInput(path); err == nil || !strings.Contains(err.Error(), "provide an existing readable file") {
 			t.Errorf("missing input error = %v", err)
@@ -541,6 +559,7 @@ func TestResolveMissingAndDanglingInput(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestInjectedReadFailure(t *testing.T) {
 	restoreGlobals(t)
 	path := writeInput(t, "input.md", "# input")
@@ -551,6 +570,7 @@ func TestInjectedReadFailure(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestPersistentOutput(t *testing.T) {
 	restoreGlobals(t)
 	input := writeInput(t, "input.md", "# Hello")
@@ -580,6 +600,7 @@ func TestPersistentOutput(t *testing.T) {
 }
 
 func TestPersistentOutputRefusesExistingTypesAndMissingParent(t *testing.T) {
+	t.Parallel()
 	input := writeInput(t, "input.md", "# Hello")
 	dir := t.TempDir()
 	regular := filepath.Join(dir, "regular")
@@ -602,6 +623,7 @@ func TestPersistentOutputRefusesExistingTypesAndMissingParent(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestPersistentOutputCleansFailuresAndRequestsExclusiveMode(t *testing.T) {
 	restoreGlobals(t)
 	input := writeInput(t, "input.md", "# Hello")
@@ -638,6 +660,7 @@ func TestPersistentOutputCleansFailuresAndRequestsExclusiveMode(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestWriteAndCloseFailuresRemoveOutput(t *testing.T) {
 	for name, writer := range map[string]*failingWriteCloser{
 		"write": {writeErr: errors.New("write failed")},
@@ -662,6 +685,7 @@ func TestWriteAndCloseFailuresRemoveOutput(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestCleanupFailureHasRecoveryGuidance(t *testing.T) {
 	restoreGlobals(t)
 	input := writeInput(t, "input.md", "# Hello")
@@ -675,6 +699,7 @@ func TestCleanupFailureHasRecoveryGuidance(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestTemporaryOutputLifecycleAndOpener(t *testing.T) {
 	for _, openerErr := range []error{nil, errors.New("open failed")} {
 		t.Run(fmt.Sprint(openerErr), func(t *testing.T) {
@@ -741,6 +766,7 @@ func assertPagesRemoved(t *testing.T, paths ...string) {
 	}
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestSeveralInputsOpenInOrderAfterEveryPageIsWritten(t *testing.T) {
 	restoreGlobals(t)
 	pages := recordTemporaryPages(t)
@@ -775,6 +801,7 @@ func TestSeveralInputsOpenInOrderAfterEveryPageIsWritten(t *testing.T) {
 	}
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestMissingInputOpensNoTabAndRemovesPages(t *testing.T) {
 	restoreGlobals(t)
 	pages := recordTemporaryPages(t)
@@ -790,6 +817,7 @@ func TestMissingInputOpensNoTabAndRemovesPages(t *testing.T) {
 	assertPagesRemoved(t, *pages...)
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestRenderFailureOpensNoTabAndRemovesPages(t *testing.T) {
 	restoreGlobals(t)
 	pages := recordTemporaryPages(t)
@@ -811,6 +839,7 @@ func TestRenderFailureOpensNoTabAndRemovesPages(t *testing.T) {
 	assertPagesRemoved(t, *pages...)
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestOpenerFailureKeepsOpenedTabsAndRemovesTheRest(t *testing.T) {
 	restoreGlobals(t)
 	pages := recordTemporaryPages(t)
@@ -835,6 +864,7 @@ func TestOpenerFailureKeepsOpenedTabsAndRemovesTheRest(t *testing.T) {
 	assertPagesRemoved(t, (*pages)[1:]...)
 }
 
+//gavel:serial replaces package variables createOutputFile, createTempFile, evaluateSymlinks, openInBrowser, readFile, removeFile, renderSource, statFile
 func TestCleanupContinuesAfterAFailedRemoval(t *testing.T) {
 	restoreGlobals(t)
 	pages := recordTemporaryPages(t)
@@ -862,6 +892,7 @@ func TestCleanupContinuesAfterAFailedRemoval(t *testing.T) {
 }
 
 func TestProgramIdentityAndStylesheetChecksum(t *testing.T) {
+	t.Parallel()
 	if programName != "mdv" || programVersion != "0.5.0" {
 		t.Errorf("identity = %s %s", programName, programVersion)
 	}
@@ -874,6 +905,7 @@ func TestProgramIdentityAndStylesheetChecksum(t *testing.T) {
 // The embedded bundle is the pinned release, and it never ends the inline
 // script element early.
 func TestMermaidScriptChecksumAndInlineSafety(t *testing.T) {
+	t.Parallel()
 	got := fmt.Sprintf("%x", sha256.Sum256([]byte(mermaidScript)))
 	if got != mermaidScriptSHA256 {
 		t.Errorf("mermaid SHA-256 = %s, want %s", got, mermaidScriptSHA256)
@@ -886,6 +918,7 @@ func TestMermaidScriptChecksumAndInlineSafety(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the color package's settings
 func TestReadmeUsageMatchesHelp(t *testing.T) {
 	defer color.SetEnabled(false)()
 	readme, err := os.ReadFile("README.md")
@@ -912,12 +945,14 @@ func TestReadmeUsageMatchesHelp(t *testing.T) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestRenderMermaidFencesAsDiagrams(t *testing.T) {
+	t.Parallel()
 	source := []byte("```mermaid\nflowchart TB\n  A --> B\n```\n\n~~~mermaid title\nflowchart LR\n  C --> D\n~~~\n\n<details>\n<summary>More</summary>\n\n```mermaid\nsequenceDiagram\n  E->>F: hi\n```\n\n</details>\n")
 	body, err := renderMarkdown(source)
 	if err != nil {
@@ -946,6 +981,7 @@ func TestRenderMermaidFencesAsDiagrams(t *testing.T) {
 }
 
 func TestMermaidSourceIsEscaped(t *testing.T) {
+	t.Parallel()
 	diagram := "flowchart TB\n  A[\"<script>alert(1)</script>\"] --> B[\"</pre> & more\"]\n"
 	body, err := renderMarkdown([]byte("```mermaid\n" + diagram + "```\n"))
 	if err != nil {
@@ -973,6 +1009,7 @@ func countScripts(t *testing.T, page []byte) int {
 }
 
 func TestPageWithDiagramCarriesMermaid(t *testing.T) {
+	t.Parallel()
 	path := writeInput(t, "diagram.md", "")
 	page, err := buildDocument([]byte("# Diagram\n\n```mermaid\nflowchart TB\n  A --> B\n```\n\n<script>alert(\"unsafe\")</script>\n"), path)
 	if err != nil {
@@ -998,6 +1035,7 @@ func TestPageWithDiagramCarriesMermaid(t *testing.T) {
 }
 
 func TestPageWithoutDiagramHasNoScript(t *testing.T) {
+	t.Parallel()
 	path := writeInput(t, "plain.md", "")
 	fixture, err := os.ReadFile(filepath.Join("testdata", "fixture.md"))
 	if err != nil {
@@ -1016,6 +1054,7 @@ func TestPageWithoutDiagramHasNoScript(t *testing.T) {
 }
 
 func TestNonMermaidCodeRendersAsGoldmarkDoes(t *testing.T) {
+	t.Parallel()
 	plain := goldmark.New(goldmark.WithExtensions(extension.GFM))
 	for _, source := range []string{
 		"```go\nfmt.Println(\"<b>\")\n```\n",
@@ -1039,6 +1078,7 @@ func TestNonMermaidCodeRendersAsGoldmarkDoes(t *testing.T) {
 }
 
 func TestRawContainersMatchTagNamesInAnyCase(t *testing.T) {
+	t.Parallel()
 	source := []byte("<SCRIPT><details><summary>x</summary></details></Script>\n\n<Style><details></details></STYLE>\n\nafter\n")
 	body, err := renderMarkdown(source)
 	if err != nil {
@@ -1056,6 +1096,7 @@ func TestRawContainersMatchTagNamesInAnyCase(t *testing.T) {
 // Render time must grow with input size, not with its square: a 1 MiB file
 // rendered in hours before the scan stopped copying the rest of the input.
 func TestLargeInputRendersQuickly(t *testing.T) {
+	t.Parallel()
 	chunk := "Node `code` and <br/> breaks, a [link](https://example.com), and **bold** text.\n\n" +
 		"| A | B |\n| - | - |\n| 1 | <b>2</b> |\n\n"
 	source := []byte(strings.Repeat(chunk, (1<<20)/len(chunk)))
