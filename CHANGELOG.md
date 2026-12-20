@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.103.7 | Update shared gavel files to v0.81.1; refill plan.md at 90 |
 | 0.103.6 | Update shared gavel files to v0.80.0 |
 | 0.103.5 | Update shared gavel files to v0.78.0 |
 | 0.103.4 | AC152 run Go tests in parallel or serial; gavel v0.65.0 files; trim history.md |
