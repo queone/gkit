@@ -1,8 +1,7 @@
-// Package approve holds the steps that nodgate and latch share to get one
-// approval: it finds this Mac's pinned nod public key, nod, and the folder of
-// used one-time values, asks nod under a deadline, and checks nod's answer.
-// Both utilities read the same files, so a Mac set up for one is set up for
-// both. Each caller words its own messages and picks its own exit status.
+// Package approve holds the steps latch takes to get one approval: it finds
+// this Mac's pinned nod public key, nod, and the folder of used one-time
+// values, asks nod under a deadline, and checks nod's answer. The caller words
+// its own messages and picks its own exit status.
 package approve
 
 import (
@@ -20,8 +19,8 @@ import (
 
 // Paths names the files an approval needs. Open fills in each empty one.
 type Paths struct {
-	Pub    string // pinned nod public key, by default $XDG_CONFIG_HOME/nodgate/nod.pem
-	Nonces string // folder of used one-time values, by default $XDG_STATE_HOME/nodgate/nonces
+	Pub    string // pinned nod public key, by default $XDG_CONFIG_HOME/nod/nod.pem
+	Nonces string // folder of used one-time values, by default $XDG_STATE_HOME/nod/nonces
 	Nod    string // nod program, by default nod on PATH
 }
 
@@ -54,7 +53,7 @@ func Open(p Paths) (*Approver, error) {
 	}
 	pemBytes, err := os.ReadFile(p.Pub)
 	if err != nil {
-		return nil, fmt.Errorf("read this Mac's nod public key: %w; save it there, such as with nod key create > %s", err, p.Pub)
+		return nil, fmt.Errorf("read this Mac's nod public key: %w; pin it there with nod key create > %s for a new key, or nod key pub > %s for an existing one", err, p.Pub, p.Pub)
 	}
 	key, err := approval.ParsePublicKey(pemBytes)
 	if err != nil {
@@ -122,8 +121,8 @@ func (p *Paths) fill() error {
 		env, fallback string
 		rel           string
 	}{
-		{&p.Pub, "XDG_CONFIG_HOME", ".config", "nodgate/nod.pem"},
-		{&p.Nonces, "XDG_STATE_HOME", ".local/state", "nodgate/nonces"},
+		{&p.Pub, "XDG_CONFIG_HOME", ".config", "nod/nod.pem"},
+		{&p.Nonces, "XDG_STATE_HOME", ".local/state", "nod/nonces"},
 	} {
 		if *d.dst != "" {
 			continue

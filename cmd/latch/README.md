@@ -10,7 +10,22 @@ It also asks when it cannot tell what will run.
 `latch` guards against an agent's mistake, not against an agent that works against you. It runs as your user, so such an agent could edit the policy or the hook, or run the same action another way.
 
 ### Setup
-Install nod and pin its key once per Mac, as [`nodgate`'s setup](../nodgate/README.md#setup) describes. Both utilities use the same key.
+Each Mac has its own nod key, because a Secure Enclave key never leaves its Mac, and only nod's Developer ID-signed app can use it.
+Once per Mac, install the signed app with `scripts/bundle.sh` in the nod repo, then create the key and pin its public key where `latch` reads it, `$XDG_CONFIG_HOME/nod/nod.pem`, by default `~/.config/nod/nod.pem`:
+
+```text
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/nod"
+nod key create > "${XDG_CONFIG_HOME:-$HOME/.config}/nod/nod.pem"
+```
+
+`nod key create` refuses when the key already exists, and the shell still leaves an empty `nod.pem`.
+In that case, pin the existing key instead:
+
+```text
+nod key pub > "${XDG_CONFIG_HOME:-$HOME/.config}/nod/nod.pem"
+```
+
+`latch` records each used request under `$XDG_STATE_HOME/nod/nonces`, by default `~/.local/state/nod/nonces`, so an approval works once.
 
 Then write a policy file in the repository, such as `.agents/latch.json`:
 
@@ -110,7 +125,7 @@ A request must fit on one line within 4096 bytes. If it does not fit, run the pr
 ### Usage
 
 ```text
-latch v0.1.0
+latch v0.2.0
 Hold an agent's protected commands until the person approves them with Touch ID
 github.com/queone/gkit/tree/main/cmd/latch
 
@@ -127,7 +142,7 @@ Options
   -p, --policy FILE       The repository's policy file, in JSON (required)
   -n, --dry-run           Judge the COMMAND after --, and never ask for approval
   -t, --timeout DURATION  The whole time latch may take, in whole seconds, 3s to 10m (default 100s)
-  -v, --version           Print latch v0.1.0 and exit
+  -v, --version           Print latch v0.2.0 and exit
   -h, -?, --help          Show this help and exit
 
   Keep -t below the hook's own timeout: an agent can run the command when a hook times out.

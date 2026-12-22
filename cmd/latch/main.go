@@ -23,7 +23,7 @@ import (
 
 const (
 	programName    = "latch"
-	programVersion = "0.1.0"
+	programVersion = "0.2.0"
 
 	// Both agents block the command when a hook exits 2 or prints a deny
 	// decision. latch prints the decision, and keeps exit 2 for a call that
@@ -305,7 +305,8 @@ func judge(ctx context.Context, o options, end time.Time, in io.Reader) error {
 	return fmt.Errorf("the command is not approved: %w\n%s", err, findings)
 }
 
-// open finds nod and the pinned key where nodgate keeps them.
+// open finds nod, the pinned key, and the record of used requests in their
+// default folders under nod/.
 func open() (*approve.Approver, error) {
 	a, err := approve.Open(approve.Paths{})
 	if _, missing := errors.AsType[*approve.NotFoundError](err); missing {

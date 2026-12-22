@@ -152,7 +152,7 @@ func newBox(t *testing.T, script, policy string) *box {
 	der, _ := x509.MarshalECPrivateKey(k)
 	pub, _ := x509.MarshalPKIXPublicKey(&k.PublicKey)
 	b.write(t, filepath.Join(b.home, "signing.pem"), string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: der})))
-	b.write(t, filepath.Join(b.home, "config/nodgate/nod.pem"), string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: pub})))
+	b.write(t, filepath.Join(b.home, "config/nod/nod.pem"), string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: pub})))
 	b.vars = map[string]string{
 		"PATH": filepath.Join(b.home, "path"), "HOME": b.home, "TMPDIR": filepath.Join(b.home, "tmp"),
 		"XDG_CONFIG_HOME": filepath.Join(b.home, "config"), "XDG_STATE_HOME": filepath.Join(b.home, "state"),
@@ -440,6 +440,39 @@ func TestNodsAnswerDecides(t *testing.T) {
 				t.Errorf("%s: reason %q lacks %q", mode, why, w)
 			}
 		}
+	}
+}
+
+// An approval records its one-time value under nod/ in the XDG state folder,
+// or under ~/.local/state/nod when XDG_STATE_HOME is empty, and reads its key
+// from nod/ in the matching config folder.
+//
+//gavel:serial sets environment variables
+func TestApprovalsRecordUnderNodFolders(t *testing.T) {
+	b := newBox(t, "deploy/release.sh", releasePolicy)
+	b.use(t)
+	t.Setenv(nodMode, "sign")
+	records := func(dir string) int {
+		entries, _ := os.ReadDir(dir)
+		return len(entries)
+	}
+	xdg := filepath.Join(b.home, "state", "nod", "nonces")
+	if code, out := b.hook(t, "deploy/release.sh prod"); code != 0 || out != "" || records(xdg) != 1 {
+		t.Fatalf("with XDG set: exit %d, output %q, %d records in %s; want one", code, out, records(xdg), xdg)
+	}
+	key, err := os.ReadFile(filepath.Join(b.home, "config", "nod", "nod.pem"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.write(t, filepath.Join(b.home, ".config", "nod", "nod.pem"), string(key))
+	if err := os.Remove(filepath.Join(b.home, "config", "nod", "nod.pem")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("XDG_STATE_HOME", "")
+	home := filepath.Join(b.home, ".local", "state", "nod", "nonces")
+	if code, out := b.hook(t, "deploy/release.sh prod"); code != 0 || out != "" || records(home) != 1 || records(xdg) != 1 {
+		t.Fatalf("with XDG empty: exit %d, output %q, %d records in %s and %d in %s; want one each", code, out, records(home), home, records(xdg), xdg)
 	}
 }
 
@@ -810,7 +843,7 @@ func TestDryRunExplainsAndNeverAsks(t *testing.T) {
 			}
 		}
 	}
-	os.Remove(filepath.Join(b.home, "config/nodgate/nod.pem"))
+	os.Remove(filepath.Join(b.home, "config/nod/nod.pem"))
 	if code, out := b.raw("", "-p", "latch.json", "-n", "--", "deploy/release.sh x"); code != exitBlock || !strings.Contains(out, "nod public key") {
 		t.Errorf("no key: exit %d, output %q", code, out)
 	}

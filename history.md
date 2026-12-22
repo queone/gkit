@@ -4,12 +4,23 @@ One section per release that made a decision or accepted a risk, newest first, w
 
 The full text up to v0.103.3, with the blocks that some bullets here refer to, is in `git show v0.103.3:./history.md`, run from this folder.
 
+## v0.105.0
+
+Decisions:
+- Retire `nodgate`, since no caller uses it; `latch` asks `nod` itself.
+- Keep the pinned `nod` key and used-request records under `nod/` in the XDG config and state folders, so no
+  folder names a retired tool.
+- Move the files once, with no fallback to the old path, since this Mac was the only install.
+
+Risks:
+- Another Mac with a pinned key must move `nod.pem` and `nonces` by hand before `latch` can ask for approval there.
+
 ## v0.104.0
 
 Decisions:
 - Claude Code and Codex share one Go hook and one JSON policy per repository to keep rules consistent.
 - Parse Bash with `mvdan.cc/sh/v3` because text matching misses nested commands.
-- Share `nodgate`'s key and nonce records to reject repeated approvals.
+- Share `nodgate`'s key and nonce records to reject repeated approvals. (replaced in v0.105.0)
 - Ask once per command. Block failures and leave approved commands subject to agent rules.
 - Limit read-only exemptions because arguments, redirects and environment variables can change the effect.
 
@@ -41,7 +52,7 @@ Decisions:
 - `nodgate` exits 0 only on approval and 2 for every other outcome, because a Claude Code hook blocks only on exit 2.
 - `nodgate` takes flags, not a JSON request on standard input.
 - `-t` takes whole seconds from 1s to 15m, and the request's lifetime equals `-t`.
-- `nodgate` stays, though no caller uses it yet, because Claude Code and Codex hooks can call it.
+- `nodgate` stays, though no caller uses it yet, because Claude Code and Codex hooks can call it. (replaced in v0.105.0)
 
 Risks:
 - A hook-side gate stops an agent that errs, not one that attacks on purpose, since the agent keeps its credentials.
