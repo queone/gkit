@@ -4,6 +4,20 @@ One section per release that made a decision or accepted a risk, newest first, w
 
 The full text up to v0.103.3, with the blocks that some bullets here refer to, is in `git show v0.103.3:./history.md`, run from this folder.
 
+## v0.104.0
+
+Decisions:
+- Claude Code and Codex share one Go hook and one JSON policy per repository to keep rules consistent.
+- Parse Bash with `mvdan.cc/sh/v3` because text matching misses nested commands.
+- Share `nodgate`'s key and nonce records to reject repeated approvals.
+- Ask once per command. Block failures and leave approved commands subject to agent rules.
+- Limit read-only exemptions because arguments, redirects and environment variables can change the effect.
+
+Risks:
+- Filename matches can prompt for unrelated files. Fixed folder and `PATH` lookups can miss renamed links after shell state changes.
+- Shell input, unlisted wrappers, renamed copies and other programs can hide actions from the parser.
+- An agent can edit the hook or policy under its own account.
+
 ## v0.103.4
 
 Decisions:

@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.104.0 | AC153 Add latch for Touch ID approval of protected agent commands |
 | 0.103.9 | Update gavel to v0.87.0 |
 | 0.103.8 | Update shared gavel files to v0.85.0 |
 | 0.103.7 | Update shared gavel files to v0.81.1; refill plan.md at 90 |

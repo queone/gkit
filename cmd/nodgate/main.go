@@ -6,13 +6,12 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/queone/gkit/approval"
 	"github.com/queone/gkit/help"
+	"github.com/queone/gkit/internal/approve"
 	"github.com/queone/gkit/internal/notice"
 )
 
@@ -145,41 +144,6 @@ func parseArgs(args []string) (options, error) {
 	return o, nil
 }
 
-// xdgDir returns the XDG folder in env, or fallback under the home folder
-// when env is unset, empty, or not absolute.
-func xdgDir(env, fallback string) (string, error) {
-	if v := os.Getenv(env); v != "" && filepath.IsAbs(v) {
-		return v, nil
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("find the home folder for %s: %w", env, err)
-	}
-	return filepath.Join(home, fallback), nil
-}
-
-// fillDefaults sets each path the command line left empty.
-func (o *options) fillDefaults() error {
-	for _, d := range []struct {
-		dst           *string
-		env, fallback string
-		rel           string
-	}{
-		{&o.pub, "XDG_CONFIG_HOME", ".config", "nodgate/nod.pem"},
-		{&o.nonces, "XDG_STATE_HOME", ".local/state", "nodgate/nonces"},
-	} {
-		if *d.dst != "" {
-			continue
-		}
-		base, err := xdgDir(d.env, d.fallback)
-		if err != nil {
-			return err
-		}
-		*d.dst = filepath.Join(base, filepath.FromSlash(d.rel))
-	}
-	return nil
-}
-
 func main() {
 	notice.Show()
 	if len(os.Args) == 2 {
@@ -214,54 +178,26 @@ func run(args []string, stderr io.Writer) int {
 	if err != nil {
 		return setup("%v; run nodgate -h for usage", err)
 	}
-	if err := o.fillDefaults(); err != nil {
-		return setup("%v", err)
-	}
-	pemBytes, err := os.ReadFile(o.pub)
-	if err != nil {
-		return setup("read this Mac's nod public key: %v; save it there, such as with nod key create > %s", err, o.pub)
-	}
-	key, err := approval.ParsePublicKey(pemBytes)
-	if err != nil {
-		return setup("%s: %v", o.pub, err)
-	}
-	nodPath, err := exec.LookPath(o.nod)
-	if err != nil {
-		return setup("find nod: %v; install nod or pass its path with -x", err)
-	}
-	nonces := approval.NonceDir(o.nonces)
-	if err := nonces.Prepare(); err != nil {
+	approver, err := approve.Open(approve.Paths{Pub: o.pub, Nonces: o.nonces, Nod: o.nod})
+	_, notFound := errors.AsType[*approve.NotFoundError](err)
+	switch {
+	case notFound:
+		return setup("%v; install nod or pass its path with -x", err)
+	case err != nil:
 		return setup("%v", err)
 	}
 
-	expires, err := time.Parse(time.RFC3339, req.ExpiresAt)
-	if err != nil {
-		return setup("request expiry %q: %v", req.ExpiresAt, err)
-	}
-	ctx, cancel := context.WithDeadline(context.Background(), expires)
-	defer cancel()
-	sig, err := approval.Ask(ctx, nodPath, req)
+	err = approver.Ask(context.Background(), req)
+	_, denied := errors.AsType[*approve.DeniedError](err)
 	switch {
 	case errors.Is(err, context.DeadlineExceeded):
 		return deny(fmt.Sprintf("no approval within %s", o.timeout))
 	case errors.Is(err, approval.ErrNoSignature):
 		return deny(fmt.Sprintf("%v; the person declined or nod refused the request", err))
+	case denied:
+		return deny(err.Error())
 	case err != nil:
-		return setup("ask nod: %v", err)
-	}
-
-	body, err := req.Bytes()
-	if err != nil {
 		return setup("%v", err)
-	}
-	want := approval.Expect{Action: o.action, Repo: o.repo, Target: o.target, Scope: o.scope}
-	if _, err := approval.Check(key, body, sig, want, time.Now(), nonces); err != nil {
-		for _, refused := range []error{approval.ErrBadSignature, approval.ErrInvalidRequest, approval.ErrExpired, approval.ErrMismatch, approval.ErrReplayed} {
-			if errors.Is(err, refused) {
-				return deny(err.Error())
-			}
-		}
-		return setup("check the approval: %v", err)
 	}
 	fmt.Fprintf(stderr, "%s: approved\n", programName)
 	return exitApproved

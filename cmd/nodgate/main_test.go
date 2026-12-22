@@ -23,8 +23,9 @@ import (
 // arguments and request in fakeLog, then behaves as the mode says.
 const (
 	fakeMode = "NODGATE_FAKE_NOD"
-	fakeKey  = "NODGATE_FAKE_KEY" // EC private key PEM file to sign with
-	fakeLog  = "NODGATE_FAKE_LOG" // folder for args and request
+	fakeKey  = "NODGATE_FAKE_KEY"  // EC private key PEM file to sign with
+	fakeLog  = "NODGATE_FAKE_LOG"  // folder for args and request
+	fakeUsed = "NODGATE_FAKE_USED" // nonce folder the replay and lock modes change
 )
 
 func TestMain(m *testing.M) {
@@ -35,7 +36,7 @@ func TestMain(m *testing.M) {
 }
 
 // fakeNod handles `approve REQUEST SIGNATURE` as the mode says: sign, none,
-// other-target, or sleep.
+// other-target, sleep, folder, replay, or lock.
 func fakeNod(mode string, args []string) int {
 	if len(args) != 3 || args[0] != "approve" {
 		return 3
@@ -55,6 +56,24 @@ func fakeNod(mode string, args []string) int {
 		return 0
 	case "other-target":
 		body = bytes.Replace(body, []byte(`"target":"`), []byte(`"target":"rm -rf / ; `), 1)
+	case "folder":
+		if os.Mkdir(args[2], 0o700) != nil {
+			return 3
+		}
+		return 0
+	case "replay":
+		var r approval.Request
+		if json.Unmarshal(body, &r) != nil {
+			return 3
+		}
+		expires, _ := time.Parse(time.RFC3339, r.ExpiresAt)
+		if approval.NonceDir(os.Getenv(fakeUsed)).Use(r.Nonce, expires, time.Now()) != nil {
+			return 3
+		}
+	case "lock":
+		if os.Chmod(os.Getenv(fakeUsed), 0o500) != nil {
+			return 3
+		}
 	}
 	b, err := os.ReadFile(os.Getenv(fakeKey))
 	if err != nil {
@@ -274,6 +293,81 @@ func TestSetupErrorsExitTwoWithoutAskingNod(t *testing.T) {
 			}
 		})
 	}
+}
+
+//gavel:serial sets environment variables
+func TestEachOutcomeNamesItsCause(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the cases use folder permission bits")
+	}
+	valid := []string{"-a", "run-command", "-r", "example/app", "-s", "s1", "-t", "10s", "--", "make test"}
+	const usage = "; run nodgate -h for usage\n"
+	for _, c := range []struct {
+		name, mode string
+		args       func(e *env) []string
+		start, end string // {pub}, {nonces}, and {nod} stand for the test's paths
+	}{
+		{"approved", "sign", nil, "nodgate: approved", "\n"},
+		{"declined", "none", nil, "nodgate: denied: nod wrote no signature", "; the person declined or nod refused the request\n"},
+		{"bad signature", "other-target", nil, "nodgate: denied: approval signature does not verify", "\n"},
+		{"replayed", "replay", nil, "nodgate: denied: approval request nonce was already used", "\n"},
+		{"timeout", "sleep", func(e *env) []string {
+			return e.args("-a", "release", "-r", "a/b", "-s", "s", "-t", "1s", "--", "t")
+		}, "nodgate: denied: no approval within 1s", "\n"},
+		{"signature is a folder", "folder", nil, "nodgate: ask nod: approval: signature ", " is not a regular file; nod writes a regular file\n"},
+		{"nonce not recorded", "lock", nil, "nodgate: check the approval: approval: ", "\n"},
+		{"usage", "sign", func(e *env) []string { return e.args("-a", "release") }, "nodgate: -r OWNER/NAME is required", usage},
+		{"request field", "sign", func(e *env) []string {
+			return e.args("-a", "release", "-r", "ab", "-s", "s", "--", "t")
+		}, `nodgate: invalid approval request: repo "ab" is not OWNER/NAME`, usage},
+		{"no public key", "sign", func(e *env) []string { os.Remove(e.pub); return e.args(valid...) },
+			"nodgate: read this Mac's nod public key: open {pub}: ", "; save it there, such as with nod key create > {pub}\n"},
+		{"bad public key", "sign", func(e *env) []string {
+			os.WriteFile(e.pub, []byte("x"), 0o600)
+			return e.args(valid...)
+		}, "nodgate: {pub}: approval: no PEM PUBLIC KEY block", "\n"},
+		{"no nod", "sign", func(e *env) []string { e.nod = filepath.Join(e.dir, "missing-nod"); return e.args(valid...) },
+			"nodgate: find nod: ", "; install nod or pass its path with -x\n"},
+		{"open nonce folder", "sign", func(e *env) []string {
+			os.Mkdir(e.nonces, 0o700)
+			os.Chmod(e.nonces, 0o770)
+			return e.args(valid...)
+		}, "nodgate: approval: ", "\n"},
+		{"nod cannot start", "sign", func(e *env) []string {
+			e.nod = filepath.Join(e.dir, "broken-nod")
+			os.WriteFile(e.nod, []byte("#!/no/such/interpreter\n"), 0o700)
+			return e.args(valid...)
+		}, "nodgate: ask nod: approval: start nod {nod}: ", "\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			e := newEnv(t, c.mode)
+			t.Setenv(fakeUsed, e.nonces)
+			args := e.args(valid...)
+			if c.args != nil {
+				args = c.args(&e)
+			}
+			code, out := runNodgate(args)
+			os.Chmod(e.nonces, 0o700)
+			want := exitNotApproved
+			if c.name == "approved" {
+				want = exitApproved
+			}
+			paths := strings.NewReplacer("{pub}", e.pub, "{nonces}", e.nonces, "{nod}", e.nod)
+			start, end := paths.Replace(c.start), paths.Replace(c.end)
+			if code != want || !strings.HasPrefix(out, start) || !strings.HasSuffix(out, end) || strings.Count(out, "\n") != 1 {
+				t.Fatalf("exit %d, output %q, want exit %d and %q ... %q", code, out, want, start, end)
+			}
+		})
+	}
+	t.Run("no home folder", func(t *testing.T) {
+		e := newEnv(t, "sign")
+		t.Setenv("HOME", "")
+		t.Setenv("XDG_CONFIG_HOME", "")
+		code, out := runNodgate(append([]string{"-x", e.nod}, valid...))
+		if code != exitNotApproved || !strings.HasPrefix(out, "nodgate: find the home folder for XDG_CONFIG_HOME: ") {
+			t.Fatalf("exit %d, output %q", code, out)
+		}
+	})
 }
 
 //gavel:serial sets environment variables
