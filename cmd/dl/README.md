@@ -7,7 +7,7 @@ Downloads a video as an MP4 that plays everywhere, without remembering yt-dlp's 
 ### Usage
 
 ```text
-dl v2.8.0
+dl v2.9.0
 Download an online video as an MP4 with yt-dlp
 github.com/queone/gkit/tree/main/cmd/dl
 
@@ -24,7 +24,7 @@ Options
   -b, --best             Uncapped best-quality mp4 (often AV1); may not play in older players
   -c, --cookies BROWSER  Use your login from BROWSER, such as safari, chrome, or firefox, for sites that need one
   -u, --update           Upgrade yt-dlp to the nightly version
-  -v, --version          Print dl v2.8.0 and exit
+  -v, --version          Print dl v2.9.0 and exit
   -h, -?, --help         Show this help and exit
 
   Without -c, ~/.config/dl/cookies ($XDG_CONFIG_HOME/dl/cookies) picks the browser by site.

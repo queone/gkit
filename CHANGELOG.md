@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.106.0 | AC155 dl retries HTTP 103 pages via their og:video link; add dl plan ideas |
 | 0.105.0 | AC154 Retire nodgate; latch keeps nod's key under nod/ |
 | 0.104.0 | AC153 Add latch for Touch ID approval of protected agent commands |
 | 0.103.9 | Update gavel to v0.87.0 |

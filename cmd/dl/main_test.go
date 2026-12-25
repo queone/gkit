@@ -2,12 +2,19 @@ package main
 
 import (
 	"bytes"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestDenoHintShownOnlyWhenDenoMissing(t *testing.T) {
@@ -184,10 +191,10 @@ func TestDownloadDirPrefersXDGThenHomeDownloads(t *testing.T) {
 	}
 }
 
-func TestLoginWatcherFindsCookiesRequestSplitAcrossWrites(t *testing.T) {
+func TestStderrWatcherFindsCookiesRequestSplitAcrossWrites(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
-	l := &loginWatcher{w: &out}
+	l := &stderrWatcher{w: &out}
 	chunks := []string{
 		"ERROR: [Reddit] 1x58kxn: Account authentication is required. Use --cookies-fr",
 		"om-browser or --cookies for the authentication.\n",
@@ -204,7 +211,7 @@ func TestLoginWatcherFindsCookiesRequestSplitAcrossWrites(t *testing.T) {
 		t.Errorf("passed through %q, want %q", got, want)
 	}
 
-	quiet := &loginWatcher{w: &bytes.Buffer{}}
+	quiet := &stderrWatcher{w: &bytes.Buffer{}}
 	quiet.Write([]byte("ERROR: Unsupported URL: https://example.com/v\n"))
 	if quiet.asked {
 		t.Error("unrelated error flagged as a login request")
@@ -449,5 +456,313 @@ func TestHelpDocFollowsTheStandard(t *testing.T) {
 	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// fakeYtDlp plays one scripted yt-dlp run per call and records each call's
+// arguments. Each step writes its stderr chunks, then returns its error.
+type fakeYtDlp struct {
+	steps []fakeStep
+	calls [][]string
+}
+
+type fakeStep struct {
+	stderr []string
+	err    error
+}
+
+func (f *fakeYtDlp) run(args []string, _, stderr io.Writer) error {
+	f.calls = append(f.calls, append([]string(nil), args...))
+	if len(f.calls) > len(f.steps) {
+		return errors.New("unexpected extra yt-dlp run")
+	}
+	step := f.steps[len(f.calls)-1]
+	for _, c := range step.stderr {
+		stderr.Write([]byte(c))
+	}
+	return step.err
+}
+
+// fakeFetch returns link or err and counts its calls.
+type fakeFetch struct {
+	link  string
+	err   error
+	calls []string
+}
+
+func (f *fakeFetch) fetch(pageURL string) (string, error) {
+	f.calls = append(f.calls, pageURL)
+	return f.link, f.err
+}
+
+// earlyHintError is yt-dlp's colored error line for the muse.ai failure.
+const earlyHintError = "\x1b[0;31mERROR:\x1b[0m [generic] 0kzqKjRwQd72: Unable to download webpage: HTTP Error 103: - (caused by <HTTPError 103: ->)\n"
+
+// runDownload drives downloadVideo with the fakes and the extra dl options,
+// saving into a temp folder, and returns what it wrote.
+func runDownload(t *testing.T, run *fakeYtDlp, fetch *fakeFetch, opts ...string) (string, string, error) {
+	t.Helper()
+	o := mustParse(t, opts...)
+	o.filename = filepath.Join(t.TempDir(), "clip")
+	var stdout, stderr bytes.Buffer
+	d := downloader{run: run.run, fetch: fetch.fetch, stdout: &stdout, stderr: &stderr}
+	err := downloadVideo(o, d)
+	return stdout.String(), stderr.String(), err
+}
+
+const retryNotice = "retrying with the page's video link"
+
+func TestEarlyHintFailureRetriesOnceWithPageLink(t *testing.T) {
+	t.Parallel()
+	half := len(earlyHintError) / 2
+	run := &fakeYtDlp{steps: []fakeStep{
+		{stderr: []string{earlyHintError[:half], earlyHintError[half:]}, err: errors.New("exit status 1")},
+		{},
+	}}
+	fetch := &fakeFetch{link: "https://cdn.example/v.mp4"}
+	stdout, _, err := runDownload(t, run, fetch, "-c", "firefox")
+	if err != nil {
+		t.Fatalf("downloadVideo = %v, want nil after a successful retry", err)
+	}
+	if n := strings.Count(stdout, retryNotice); n != 1 {
+		t.Errorf("retry notices = %d, want 1 in %q", n, stdout)
+	}
+	if want := []string{"https://example.com/v"}; !reflect.DeepEqual(fetch.calls, want) {
+		t.Errorf("fetches = %q, want %q", fetch.calls, want)
+	}
+	if len(run.calls) != 2 {
+		t.Fatalf("yt-dlp runs = %d, want 2", len(run.calls))
+	}
+	first, second := run.calls[0], run.calls[1]
+	if i := slices.Index(first, "--cookies-from-browser"); i < 0 || i+1 >= len(first) || first[i+1] != "firefox" {
+		t.Errorf("first args = %q, want --cookies-from-browser then firefox", first)
+	}
+	want := append(append([]string(nil), first[:len(first)-1]...), "https://cdn.example/v.mp4")
+	if !reflect.DeepEqual(second, want) {
+		t.Errorf("retry args = %q, want %q", second, want)
+	}
+}
+
+func TestNoFetchWithoutFailedEarlyHintError(t *testing.T) {
+	t.Parallel()
+	exit := errors.New("exit status 1")
+	cases := map[string]fakeStep{
+		"success after marker":       {stderr: []string{earlyHintError}},
+		"output error after success": {stderr: []string{earlyHintError}, err: outputError{errors.New("broken pipe")}},
+		"other HTTP error":           {stderr: []string{"ERROR: [generic] x: Unable to download webpage: HTTP Error 403: Forbidden\n"}, err: exit},
+		"103 only in warning":        {stderr: []string{"WARNING: [generic] x: Unable to download webpage: HTTP Error 103: -\n", "ERROR: Unsupported URL\n"}, err: exit},
+	}
+	for name, step := range cases {
+		run := &fakeYtDlp{steps: []fakeStep{step}}
+		fetch := &fakeFetch{link: "https://cdn.example/v.mp4"}
+		_, _, err := runDownload(t, run, fetch)
+		if len(fetch.calls) != 0 || len(run.calls) != 1 {
+			t.Errorf("%s: fetches = %d, runs = %d, want 0 and 1", name, len(fetch.calls), len(run.calls))
+		}
+		if (step.err == nil) != (err == nil) {
+			t.Errorf("%s: downloadVideo = %v, want error only when yt-dlp failed", name, err)
+		}
+	}
+}
+
+// failWriter fails every write.
+type failWriter struct{}
+
+func (failWriter) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }
+
+func TestRunProgramSeparatesOutputErrorsFromExitErrors(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("sh"); err != nil {
+		t.Skip("no sh")
+	}
+	err := runProgram("sh", []string{"-c", "echo hi"}, failWriter{}, io.Discard)
+	if !errors.As(err, new(outputError)) || err.Error() != "broken pipe" {
+		t.Errorf("successful exit with a failed writer = %v, want an outputError with the writer's message", err)
+	}
+	err = runProgram("sh", []string{"-c", "exit 3"}, io.Discard, io.Discard)
+	if err == nil || errors.As(err, new(outputError)) {
+		t.Errorf("exit 3 = %v, want an exit error", err)
+	}
+}
+
+func TestEarlyHintRetryEndsWithLastFailure(t *testing.T) {
+	t.Parallel()
+	errFirst, errFetch, errRetry := errors.New("first"), errors.New("fetch"), errors.New("retry")
+
+	run := &fakeYtDlp{steps: []fakeStep{{stderr: []string{earlyHintError}, err: errFirst}}}
+	_, stderr, err := runDownload(t, run, &fakeFetch{err: errFetch})
+	if !errors.Is(err, errFirst) || errors.Is(err, errFetch) || len(run.calls) != 1 {
+		t.Errorf("failed fetch: err = %v, runs = %d, want the first run's error and 1 run", err, len(run.calls))
+	}
+	if !strings.Contains(stderr, "fetch") {
+		t.Errorf("failed fetch: stderr = %q, want the fetch reason", stderr)
+	}
+
+	login := "ERROR: [x] y: Account authentication is required. Use --cookies-from-browser or --cookies\n"
+	run = &fakeYtDlp{steps: []fakeStep{
+		{stderr: []string{earlyHintError}, err: errFirst},
+		{stderr: []string{earlyHintError, login}, err: errRetry},
+	}}
+	fetch := &fakeFetch{link: "https://cdn.example/v.mp4"}
+	_, stderr, err = runDownload(t, run, fetch)
+	if !errors.Is(err, errRetry) || len(run.calls) != 2 || len(fetch.calls) != 1 {
+		t.Errorf("failed retry: err = %v, runs = %d, fetches = %d, want the retry's error, 2 runs, 1 fetch",
+			err, len(run.calls), len(fetch.calls))
+	}
+	if !strings.Contains(stderr, "-c BROWSER") {
+		t.Errorf("failed retry: stderr = %q, want the retry's login hint", stderr)
+	}
+}
+
+func TestStderrWatcherReadsMarkersOnLongLines(t *testing.T) {
+	t.Parallel()
+	pad := strings.Repeat("x", 100<<10)
+	line := "\x1b[0;31mERROR:\x1b[0m " + pad + earlyHintMarker + ": -\n"
+	w := &stderrWatcher{w: io.Discard}
+	cut := len(line) - 20
+	w.Write([]byte(line[:cut]))
+	w.Write([]byte(line[cut:]))
+	if !w.earlyHint {
+		t.Error("long ERROR line with a split 103 marker not flagged")
+	}
+
+	w = &stderrWatcher{w: io.Discard}
+	w.Write([]byte("ERROR: Use " + loginMarker + " " + pad))
+	w.Write([]byte(pad))
+	w.Flush()
+	if !w.asked {
+		t.Error("login marker early on a long unfinished line not flagged")
+	}
+	if w.earlyHint {
+		t.Error("line without the 103 marker flagged")
+	}
+}
+
+// metaPage returns a page head holding the given meta tags.
+func metaPage(tags ...string) string {
+	return "<!DOCTYPE html><html><head>" + strings.Join(tags, "") + "</head><body>hi</body></html>"
+}
+
+func testClient() *http.Client { return &http.Client{Timeout: 2 * time.Second} }
+
+func TestPageClientTimesOutAfter30s(t *testing.T) {
+	t.Parallel()
+	if got := newPageClient().Timeout; got != 30*time.Second {
+		t.Errorf("page client timeout = %v, want 30s", got)
+	}
+}
+
+func TestPageVideoLinkSkipsEarlyHintsAndPrefersSecureLink(t *testing.T) {
+	t.Parallel()
+	record := func(r *http.Request) {
+		if c := r.Header.Values("Cookie"); len(c) != 0 {
+			t.Errorf("%s: Cookie headers = %q, want none", r.URL.Path, c)
+		}
+	}
+	page := metaPage(
+		`<meta property="og:video" content="https://cdn.example/plain.mp4">`,
+		`<meta content="https://cdn.example/secure.mp4?a=1&amp;b=2" property="og:video:secure_url">`,
+	)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/share", func(w http.ResponseWriter, r *http.Request) {
+		record(r)
+		http.Redirect(w, r, "/page", http.StatusFound)
+	})
+	mux.HandleFunc("/page", func(w http.ResponseWriter, r *http.Request) {
+		record(r)
+		w.Header().Add("Link", "</font.woff2>; rel=preload")
+		w.WriteHeader(http.StatusEarlyHints)
+		w.WriteHeader(http.StatusOK)
+		io.WriteString(w, page)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	link, err := liveDownloader().fetch(srv.URL + "/share")
+	if err != nil || link != "https://cdn.example/secure.mp4?a=1&b=2" {
+		t.Errorf("link = %q, %v, want the unescaped secure link", link, err)
+	}
+}
+
+// serve answers every request with body and status.
+func serve(t *testing.T, status int, body string) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		io.WriteString(w, body)
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestPageVideoLinkFallsBackAndDefaultsToHTTPS(t *testing.T) {
+	t.Parallel()
+	for _, secure := range []string{"/relative.mp4", "https://:443/video.mp4"} {
+		srv := serve(t, http.StatusOK, metaPage(
+			`<meta property="og:video:secure_url" content="`+secure+`">`,
+			`<meta property="og:video" content="https://cdn.example/plain.mp4">`,
+		))
+		if link, err := pageVideoLink(testClient(), srv.URL); err != nil || link != "https://cdn.example/plain.mp4" {
+			t.Errorf("secure %q: link = %q, %v, want the og:video fallback", secure, link, err)
+		}
+	}
+
+	tls := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		io.WriteString(w, metaPage(`<meta property="og:video" content="https://cdn.example/tls.mp4">`))
+	}))
+	defer tls.Close()
+	bare := strings.TrimPrefix(tls.URL, "https://")
+	for _, u := range []string{bare, bare + "/watch?next=https://cdn.test", "//" + bare} {
+		if link, err := pageVideoLink(tls.Client(), u); err != nil || link != "https://cdn.example/tls.mp4" {
+			t.Errorf("scheme-less %q: link = %q, %v, want it fetched over https", u, link, err)
+		}
+	}
+}
+
+func TestPageVideoLinkSizeLimit(t *testing.T) {
+	t.Parallel()
+	head := metaPage(`<meta property="og:video" content="https://cdn.example/v.mp4">`)
+	const fiveMiB = 5 << 20
+	for _, size := range []int{fiveMiB, fiveMiB + 1} {
+		body := head + strings.Repeat(" ", size-len(head))
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.(http.Flusher).Flush() // chunked: no Content-Length
+			io.WriteString(w, body)
+		}))
+		link, err := pageVideoLink(testClient(), srv.URL)
+		srv.Close()
+		if fits := size <= fiveMiB; fits != (err == nil) || fits != (link != "") {
+			t.Errorf("size %d: link = %q, err = %v, want a link only when it fits", size, link, err)
+		}
+	}
+}
+
+func TestPageVideoLinkFailures(t *testing.T) {
+	t.Parallel()
+	cases := map[string]*httptest.Server{
+		"no tag":        serve(t, http.StatusOK, metaPage(`<meta property="og:title" content="x">`)),
+		"non-http link": serve(t, http.StatusOK, metaPage(`<meta property="og:video" content="ftp://cdn.example/v.mp4">`)),
+		"not found":     serve(t, http.StatusNotFound, metaPage(`<meta property="og:video" content="https://cdn.example/v.mp4">`)),
+	}
+	stall := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `<html><head><meta property="og:video" content="https://cdn.example/v.mp4">`)
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	t.Cleanup(stall.Close)
+	cases["stalled body"] = stall
+	for name, srv := range cases {
+		client := testClient()
+		if name == "stalled body" {
+			client = &http.Client{Timeout: 200 * time.Millisecond}
+		}
+		link, err := pageVideoLink(client, srv.URL)
+		if err == nil || link != "" {
+			t.Errorf("%s: link = %q, err = %v, want an error and no link", name, link, err)
+		}
+		var ne net.Error
+		if timedOut := errors.As(err, &ne) && ne.Timeout(); timedOut != (name == "stalled body") {
+			t.Errorf("%s: err = %v, timeout = %v, want a timeout only for the stalled body", name, err, timedOut)
+		}
 	}
 }

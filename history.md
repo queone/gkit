@@ -4,6 +4,18 @@ One section per release that made a decision or accepted a risk, newest first, w
 
 The full text up to v0.103.3, with the blocks that some bullets here refer to, is in `git show v0.103.3:./history.md`, run from this folder.
 
+## v0.106.0
+
+Decisions:
+- When yt-dlp fails on a `103 Early Hints` reply, `dl` fetches the page in Go and retries once with
+  its `og:video` link, because Go skips 1xx replies.
+- Do not install `curl_cffi` into Homebrew's Python for yt-dlp, because each Python upgrade breaks it.
+- The page fetch sends no browser cookies, to keep it small.
+
+Risks:
+- The retry cannot help on pages that need a login or that add the video link with JavaScript.
+- Size caps cannot shrink a bare mp4 link, because yt-dlp reads no height from it.
+
 ## v0.105.0
 
 Decisions:

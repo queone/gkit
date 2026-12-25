@@ -2,9 +2,25 @@
 
 ## Ideas To Explore
 
-Highest IE number used: 22
+Highest IE number used: 24
 
 ### Deferred
+
+- IE23: Make `dl` native Go, so it no longer needs yt-dlp and the Python it runs on. First
+  survey what exists: Go ports of yt-dlp's extractors, site-specific libraries such as a
+  YouTube-only one, and Go wrappers that still drive the yt-dlp binary. Judge each by its
+  site coverage, upkeep, and how fast it follows site changes, which is yt-dlp's main
+  strength. `dl` would still need ffmpeg to merge split video and audio streams. Open
+  decisions: replace yt-dlp fully, use Go only for some sites and fall back to yt-dlp, or
+  stay with yt-dlp.
+
+- IE24: Make an iPhone app that does what `dl` does: take a video page's link, such as
+  from the share sheet, and save the video as a file in Files or as an item in Photos.
+  yt-dlp is Python and does not run on iOS as is, so extraction needs another route.
+  Options: native Swift extraction for a few sites, a helper on a Mac or server that
+  the phone calls, or a Shortcuts flow. App Store review may refuse an app that downloads
+  other sites' videos. Open decisions: App Store or personal install only; where
+  extraction runs; which sites it must support first.
 
 ### Open
 

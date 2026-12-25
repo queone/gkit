@@ -65,6 +65,15 @@ rules in force. Refusals, errors and late answers block the command. The deadlin
 and approval, with one second reserved to stop `nod` and reply. Input over 32 MiB is rejected.
 Dry runs never start `nod`. Checking the setup can create the folder for used approval IDs.
 
+`dl` retries once when yt-dlp fails with an `ERROR:` line holding `Unable to download webpage:
+HTTP Error 103`. yt-dlp's `urllib` client takes a `103 Early Hints` reply as the final one. `dl`
+then fetches the page with Go, which skips 1xx replies, and runs yt-dlp on the page's
+`og:video:secure_url`, else `og:video`, with the same options. The fetch reads a scheme-less URL
+as https, sends no browser cookies, follows redirects, accepts only a final 200 of at most 5 MiB,
+and stops after 30s. It takes only an absolute http or https link. A failed fetch ends with the
+first run's error, and a failed retry with its own; there is no third run. Caps cannot shrink a
+bare mp4 link, because yt-dlp reads no height from it, so the format floor takes the only format.
+
 ## Product Direction
 
 A collection of small CLI utilities written in Go. Each utility is a single-purpose, composable tool — installable as a standalone binary via `go install`. The repo prioritizes correctness, stability, and low-friction install/use over feature breadth.
