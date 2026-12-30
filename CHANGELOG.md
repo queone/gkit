@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.106.3 | Update gavel shared files to v0.95.0 |
 | 0.106.2 | Update gavel shared files to v0.93.0 |
 | 0.106.1 | Update gavel to v0.90.0 |
 | 0.106.0 | AC155 dl retries HTTP 103 pages via their og:video link; add dl plan ideas |
