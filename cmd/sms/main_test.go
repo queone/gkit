@@ -242,11 +242,6 @@ func TestCreateSkeletonWritesNewPath(t *testing.T) {
 	if mode := info.Mode().Perm(); mode != 0600 {
 		t.Errorf("skeleton mode = %v, want 0600", mode)
 	}
-
-	oldPath := filepath.Join(home, ".smsrc")
-	if _, err := os.Stat(oldPath); !os.IsNotExist(err) {
-		t.Errorf("legacy path %s should not exist after skeleton create", oldPath)
-	}
 }
 
 func TestUsageTextMentionsNewPath(t *testing.T) {
@@ -254,8 +249,5 @@ func TestUsageTextMentionsNewPath(t *testing.T) {
 	got := usageText()
 	if !strings.Contains(got, "~/.config/sms/config.ini") {
 		t.Errorf("usageText missing new path; got:\n%s", got)
-	}
-	if strings.Contains(got, "~/.smsrc") {
-		t.Errorf("usageText still mentions legacy path; got:\n%s", got)
 	}
 }

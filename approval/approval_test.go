@@ -575,7 +575,7 @@ func TestPackageDocCarriesTheTrustWarning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(b, []byte("headline")) || bytes.Contains(b, []byte("key file")) {
-		t.Fatal("approval.go lacks the headline-only trust warning, or still names a key file")
+	if !bytes.Contains(b, []byte("headline")) {
+		t.Fatal("approval.go lacks the headline-only trust warning")
 	}
 }

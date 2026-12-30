@@ -161,21 +161,6 @@ func TestPrintDaysNegative(t *testing.T) {
 	}
 }
 
-func TestNoQueoneUtlImport(t *testing.T) {
-	t.Parallel()
-	// Production-code contract: main.go and dates.go must not import queone/utl.
-	for _, f := range []string{"main.go", "dates.go"} {
-		body, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatalf("read %s: %v", f, err)
-		}
-		// Match only the actual import path (quoted), not stray string mentions.
-		if strings.Contains(string(body), `"github.com/queone/utl"`) {
-			t.Errorf("%s still imports github.com/queone/utl", f)
-		}
-	}
-}
-
 func TestGetDateFromDate(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

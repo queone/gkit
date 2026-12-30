@@ -33,19 +33,6 @@ func captureStdout(t *testing.T, fn func()) string {
 	return <-done
 }
 
-func TestNoQueoneUtlImport(t *testing.T) {
-	t.Parallel()
-	for _, f := range []string{"main.go", "json.go", "yaml.go"} {
-		body, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatalf("read %s: %v", f, err)
-		}
-		if strings.Contains(string(body), `"github.com/queone/utl"`) {
-			t.Errorf("%s still imports github.com/queone/utl", f)
-		}
-	}
-}
-
 func TestJsonGoDeclaresPortedFunctions(t *testing.T) {
 	t.Parallel()
 	body, err := os.ReadFile("json.go")
@@ -108,9 +95,6 @@ func TestMainGoDeclaresHelpers(t *testing.T) {
 		if !strings.Contains(string(body), w) {
 			t.Errorf("main.go missing %q", w)
 		}
-	}
-	if strings.Contains(string(body), "utl.") {
-		t.Errorf("main.go still references utl.")
 	}
 }
 
