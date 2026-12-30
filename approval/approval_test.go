@@ -13,6 +13,8 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -569,13 +571,23 @@ func TestParsePublicKeyAcceptsOnlyP256(t *testing.T) {
 	}
 }
 
+// The package doc warns that an approval proves only the headline.
 func TestPackageDocCarriesTheTrustWarning(t *testing.T) {
 	t.Parallel()
-	b, err := os.ReadFile("approval.go")
+	file, err := parser.ParseFile(token.NewFileSet(), "approval.go", nil, parser.PackageClauseOnly|parser.ParseComments)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(b, []byte("headline")) {
-		t.Fatal("approval.go lacks the headline-only trust warning")
+	if file.Doc == nil {
+		t.Fatal("approval.go has no package doc comment")
+	}
+	doc := strings.Join(strings.Fields(file.Doc.Text()), " ")
+	for _, sentence := range []string{
+		"It does not prove that the person read the target: a caller can run nod approve itself, and the request fields then print to that caller's terminal.",
+		"Treat an approval as proof of approval for the headline only.",
+	} {
+		if !strings.Contains(doc, sentence) {
+			t.Errorf("package doc lacks the trust warning %q", sentence)
+		}
 	}
 }

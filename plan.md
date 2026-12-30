@@ -24,11 +24,6 @@ Highest IE number used: 25
 
 ### Open
 
-- IE25: Open finding from the cleanup of tests that proved withdrawn behavior stays gone.
-  `TestPackageDocCarriesTheTrustWarning` in `approval/approval_test.go` checks only for
-  the word "headline", so it would pass if the trust warning went but the word stayed;
-  check the warning's own sentence instead.
-
 - IE4: Probe with ICMP in lslan on Windows, which has no unprivileged ICMP socket, so it
   currently falls back to TCP-only probing there.
 

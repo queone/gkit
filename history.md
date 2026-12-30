@@ -4,6 +4,12 @@ One section per release that made a decision or accepted a risk, newest first, w
 
 The full text up to v0.103.3, with the blocks that some bullets here refer to, is in `git show v0.103.3:./history.md`, run from this folder.
 
+## v0.106.6
+
+Decisions:
+- The trust-warning test requires both warning sentences in the package doc, in full, so a weakened
+  warning fails. Rewording either sentence needs a matching test update.
+
 ## v0.106.4
 
 Decisions:
