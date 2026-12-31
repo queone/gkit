@@ -23,7 +23,7 @@ import (
 
 const (
 	programName    = "cmdgate"
-	programVersion = "0.6.1"
+	programVersion = "0.6.2"
 
 	// Both agents block the command when a hook exits 2 or prints a deny
 	// decision. cmdgate prints the decision, and keeps exit 2 for a call that
@@ -440,7 +440,7 @@ func dryRun(o options, out io.Writer) (code int) {
 	}
 	for _, s := range p.Scripts {
 		if s.info == nil {
-			fmt.Fprintf(out, "note: the policy protects %s, and no such file exists\n", s.Path)
+			fmt.Fprintf(out, "note: the policy protects %s, and no such file exists\n", s.file)
 		}
 	}
 	cwd, err := os.Getwd()

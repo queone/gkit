@@ -945,8 +945,14 @@ func TestDryRunExplainsAndNeverAsks(t *testing.T) {
 		t.Errorf("no key: exit %d, output %q", code, out)
 	}
 	os.Remove(filepath.Join(b.repo, "deploy/release.sh"))
-	if _, out := b.raw("", "-p", "cmdgate.json", "-n", "--", "ls"); !strings.HasPrefix(out, "note: the policy protects deploy/release.sh, and no such file exists\n") {
+	if _, out := b.raw("", "-p", "cmdgate.json", "-n", "--", "ls"); !strings.HasPrefix(out, "note: the policy protects "+filepath.Join(b.repo, "deploy/release.sh")+", and no such file exists\n") {
 		t.Errorf("missing script: output %q", out)
+	}
+	// A policy in another folder that extends this one names the missing
+	// script by its full path from the base's folder.
+	b.write(t, filepath.Join(b.home, "other/cmdgate.json"), `{"version": 1, "repo": "owner/other", "extends": "../../repo/cmdgate.json"}`)
+	if _, out := b.raw("", "-p", filepath.Join(b.home, "other/cmdgate.json"), "-n", "--", "ls"); !strings.HasPrefix(out, "note: the policy protects "+filepath.Join(b.repo, "deploy/release.sh")+", and no such file exists\n") {
+		t.Errorf("missing script in the base: output %q", out)
 	}
 	if n := len(b.asked(t)); n != 0 {
 		t.Errorf("asked %d times", n)

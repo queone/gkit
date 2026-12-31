@@ -144,6 +144,22 @@ func TestVectorsGiveTheirExpectedResults(t *testing.T) {
 	}
 }
 
+// Every vector request, signed or not, is the canonical encoding of its fields.
+func TestEveryVectorRequestRoundTrips(t *testing.T) {
+	t.Parallel()
+	for _, file := range []string{"request-v1.json", "request-v2.json"} {
+		for _, c := range loadVectors(t, file).Cases {
+			var r Request
+			if err := json.Unmarshal([]byte(c.Request), &r); err != nil {
+				t.Fatalf("%s %s: %v", file, c.Name, err)
+			}
+			if got := encode(t, r); string(got) != c.Request {
+				t.Errorf("%s %s: rebuilt %s, want %s", file, c.Name, got, c.Request)
+			}
+		}
+	}
+}
+
 func checkVectors(t *testing.T, v vectorFile) {
 	key, err := ParsePublicKey([]byte(v.PublicKeyPEM))
 	if err != nil {

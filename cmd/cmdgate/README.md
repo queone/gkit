@@ -134,7 +134,7 @@ A request must fit on one line within 4096 bytes. If it does not fit, run the pr
 ### Usage
 
 ```text
-cmdgate v0.6.1
+cmdgate v0.6.2
 Hold an agent's protected commands until the person approves them with Touch ID
 github.com/queone/gkit/tree/main/cmd/cmdgate
 
@@ -152,7 +152,7 @@ Options
   -p, --policy FILE       The repository's policy file, in JSON (required)
   -n, --dry-run           Judge the COMMAND after --, and never ask for approval
   -t, --timeout DURATION  The whole time it may take, in whole seconds, 3s to 10m (default 100s)
-  -v, --version           Print cmdgate v0.6.1 and exit
+  -v, --version           Print cmdgate v0.6.2 and exit
   -h, -?, --help          Show this help and exit
 
   Keep -t below the hook's own timeout: an agent can run the command when a hook times out.
