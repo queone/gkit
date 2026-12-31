@@ -4,6 +4,16 @@ One section per release that made a decision or accepted a risk, newest first, w
 
 The full text up to v0.103.3, with the blocks that some bullets here refer to, is in `git show v0.103.3:./history.md`, run from this folder.
 
+## v0.110.0
+
+Decisions:
+- A `cmdgate` policy can name one base with `extends` and guard what it guards under its own `repo`, so a
+  folder of repositories gets its own label without a copy.
+- One base, one level, and no override but `repo`, since several bases would need an order for clashing
+  environment rules.
+- Links in the policy's path and in `extends` resolve before each `..`, as the shell opens the file.
+- Raise its own version to 0.5.0, since policies gained a field.
+
 ## v0.109.0
 
 Decisions:

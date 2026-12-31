@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.110.0 | AC160 cmdgate policies can extend a base under their own repo label |
 | 0.109.0 | AC159 command-approval-gate becomes cmdgate, and a utility naming rule |
 | 0.108.0 | AC158 latch becomes command-approval-gate, naming both guard and approval |
 | 0.107.0 | Rename repoctl to rep |

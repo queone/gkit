@@ -2,7 +2,7 @@
 
 ## Ideas To Explore
 
-Highest IE number used: 25
+Highest IE number used: 26
 
 ### Deferred
 
@@ -23,6 +23,10 @@ Highest IE number used: 25
   extraction runs; which sites it must support first.
 
 ### Open
+
+- IE26: The `cmdgate` policy `extends` change left one finding: a dry run names a missing base
+  script by its path from the base's folder, which reads wrong from the extending policy's
+  folder. Print the full path instead.
 
 - IE4: Probe with ICMP in lslan on Windows, which has no unprivileged ICMP socket, so it
   currently falls back to TCP-only probing there.

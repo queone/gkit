@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -14,10 +15,12 @@ import (
 
 const policyVersion = 1
 
-// policy is one repository's policy file.
+// policy is one repository's policy file. A policy that extends a base holds
+// no scripts or environment of its own: it takes the base's, under its repo.
 type policy struct {
 	Version     int        `json:"version"`
 	Repo        string     `json:"repo"`
+	Extends     *string    `json:"extends"` // the base, from the policy file's folder
 	Scripts     []script   `json:"scripts"`
 	Environment []variable `json:"environment"`
 
@@ -45,9 +48,38 @@ type variable struct {
 
 var repoPattern = regexp.MustCompile(`^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$`)
 
-// loadPolicy reads and checks the policy file. The JSON reader refuses a
-// repeated field, an unknown one, and one whose letter case differs.
+// loadPolicy reads and checks the policy file, and the base it extends. The
+// JSON reader refuses a repeated field, an unknown one, and one whose letter
+// case differs.
 func loadPolicy(path string) (*policy, error) {
+	p, err := readPolicy(path)
+	if err != nil || p.Extends == nil {
+		return p, err
+	}
+	fail := func(err error) (*policy, error) {
+		return nil, fmt.Errorf("the policy %s extends %s: %w", path, *p.Extends, err)
+	}
+	// Resolve links before any .., in both paths, as the shell would open the
+	// file, and so that the base's script paths start from its own folder.
+	// Dir and Join would apply a .. before a link does.
+	folder, _ := filepath.Split(path)
+	file, err := filepath.EvalSymlinks(folder + *p.Extends)
+	if err != nil {
+		return fail(fmt.Errorf("read the base: %w", err))
+	}
+	base, err := readPolicy(file)
+	if err != nil {
+		return fail(err)
+	}
+	if base.Extends != nil {
+		return fail(fmt.Errorf("the base %s extends another policy, and a base must not; fix the base", file))
+	}
+	p.Scripts, p.Environment = base.Scripts, base.Environment
+	return p, nil
+}
+
+// readPolicy reads and checks one policy file, without its base.
+func readPolicy(path string) (*policy, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("read the policy: %w", err)
@@ -55,10 +87,14 @@ func loadPolicy(path string) (*policy, error) {
 	fail := func(format string, a ...any) (*policy, error) {
 		return nil, fmt.Errorf("the policy %s is not valid: %s; fix the file", path, fmt.Sprintf(format, a...))
 	}
-	// Read the version alone first, so a later version says so instead of
-	// failing on a field that this one does not have.
+	// Read the version first, so a later version says so instead of failing
+	// on a field that this one does not have. The raw values tell a field
+	// given as null or empty from a missing one.
 	var v struct {
-		Version *int `json:"version"`
+		Version     *int           `json:"version"`
+		Extends     jsontext.Value `json:"extends"`
+		Scripts     jsontext.Value `json:"scripts"`
+		Environment jsontext.Value `json:"environment"`
 	}
 	if err := json.Unmarshal(b, &v); err != nil {
 		return fail("%v", err)
@@ -72,6 +108,22 @@ func loadPolicy(path string) (*policy, error) {
 	}
 	if !repoPattern.MatchString(p.Repo) {
 		return fail("repo %q is not OWNER/NAME", p.Repo)
+	}
+	if v.Extends != nil {
+		e := ""
+		if p.Extends != nil {
+			e = *p.Extends
+		}
+		if base := filepath.Base(e); filepath.IsAbs(e) || base == "." || base == ".." || strings.HasSuffix(e, "/") {
+			return fail("extends %s must name a policy file by its path from this file's folder", v.Extends)
+		}
+		if v.Scripts != nil {
+			return fail("it extends a base, so it takes scripts from the base and must not hold them")
+		}
+		if v.Environment != nil {
+			return fail("it extends a base, so it takes environment from the base and must not hold it")
+		}
+		return p, nil
 	}
 	if len(p.Scripts) == 0 {
 		return fail("scripts names no script")

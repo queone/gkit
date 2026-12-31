@@ -92,6 +92,7 @@ type box struct {
 	home, repo string
 	script     string // the protected script's path from repo
 	policy     string
+	cwd        string // the hook's folder, when it is not repo
 	vars       map[string]string
 }
 
@@ -187,8 +188,12 @@ func (b *box) use(t *testing.T) {
 
 func (b *box) hookInput(t *testing.T, command string) string {
 	t.Helper()
+	cwd := b.repo
+	if b.cwd != "" {
+		cwd = b.cwd
+	}
 	out, err := json.Marshal(map[string]any{
-		"session_id": "s1", "cwd": b.repo, "hook_event_name": "PreToolUse",
+		"session_id": "s1", "cwd": cwd, "hook_event_name": "PreToolUse",
 		"tool_input": map[string]any{"command": command, "description": "Try it"},
 	})
 	if err != nil {
@@ -574,6 +579,56 @@ func TestReadOnlyFormsPass(t *testing.T) {
 }
 
 //gavel:serial sets environment variables
+func TestAPolicyGuardsItsBaseUnderItsOwnRepo(t *testing.T) {
+	b := newBox(t, "deploy/release.sh", releasePolicy)
+	base := b.policy
+	// The workspace reaches the base through a link in a folder of its own,
+	// and the hook runs there, so neither can stand in for the base's folder.
+	b.cwd = filepath.Join(filepath.Dir(b.repo), "workspace")
+	b.mkdir(t, filepath.Join(b.cwd, ".claude"))
+	if err := os.Symlink(base, filepath.Join(b.cwd, ".claude", "base.json")); err != nil {
+		t.Fatal(err)
+	}
+	b.policy = filepath.Join(b.cwd, ".claude", "cmdgate.json")
+	b.write(t, b.policy, `{"version": 1, "repo": "owner/workspace", "extends": "base.json"}`)
+	b.use(t)
+
+	b.check(t, false, "ls", "{R}/deploy/release.sh status", "{R}/deploy/release.sh backup check")
+	b.check(t, true, "{R}/deploy/release.sh prod", "{R}/deploy/release.sh logs", "release.sh", "$X")
+	body, err := os.ReadFile(filepath.Join(b.home, "request"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var r approval.Request
+	if err := json.Unmarshal(body, &r); err != nil || r.Repo != "owner/workspace" {
+		t.Fatalf("request %+v, error %v; want the repo owner/workspace", r, err)
+	}
+	t.Run("environment", func(t *testing.T) {
+		t.Setenv("APP_HOST", "x")
+		b.check(t, true, "{R}/deploy/release.sh status")
+	})
+	// A change to the base alone reaches the workspace at once.
+	b.write(t, base, strings.Replace(releasePolicy, `["status"]`, `["status"], ["logs"]`, 1))
+	b.check(t, false, "{R}/deploy/release.sh logs")
+
+	// A .. after a linked folder leaves the folder the link reaches, as in
+	// the shell. Read before the link, it would name the workspace's own
+	// policy, which extends a base and so cannot be one.
+	if err := os.Symlink(filepath.Join(b.repo, "deploy"), filepath.Join(b.cwd, ".claude", "deploy")); err != nil {
+		t.Fatal(err)
+	}
+	b.write(t, b.policy, `{"version": 1, "repo": "owner/workspace", "extends": "deploy/../cmdgate.json"}`)
+	b.check(t, false, "{R}/deploy/release.sh logs")
+	b.check(t, true, "{R}/deploy/release.sh prod")
+	// The same holds for the policy's own path: this one reaches the
+	// repository's ws.json, whose base is the repository's cmdgate.json.
+	b.write(t, filepath.Join(b.repo, "ws.json"), `{"version": 1, "repo": "owner/workspace", "extends": "cmdgate.json"}`)
+	b.policy = filepath.Join(b.cwd, ".claude", "deploy") + "/../ws.json"
+	b.check(t, false, "{R}/deploy/release.sh logs")
+	b.check(t, true, "{R}/deploy/release.sh prod")
+}
+
+//gavel:serial sets environment variables
 func TestEveryOtherFailureBlocksWithoutAsking(t *testing.T) {
 	const command = "deploy/release.sh prod"
 	with := func(old, new string) func(*testing.T, *box) {
@@ -587,6 +642,13 @@ func TestEveryOtherFailureBlocksWithoutAsking(t *testing.T) {
 	}
 	input := func(in string) func(*testing.T, *box) {
 		return func(t *testing.T, b *box) { b.vars["input"] = in }
+	}
+	// extends makes the policy extend base.json beside it, with the fields given.
+	extends := func(fields, base string) func(*testing.T, *box) {
+		return func(t *testing.T, b *box) {
+			b.write(t, filepath.Join(b.repo, "base.json"), base)
+			b.write(t, b.policy, `{"version": 1, "repo": "owner/workspace", `+fields+`}`)
+		}
 	}
 	for _, c := range []struct {
 		name   string
@@ -615,6 +677,17 @@ func TestEveryOtherFailureBlocksWithoutAsking(t *testing.T) {
 		{"policy repeats a field in another case", with(`"repo"`, `"Repo": "a/b", "repo"`), "Repo", true},
 		{"policy repo", with(`owner/app`, `app`), "OWNER/NAME", true},
 		{"policy without scripts", func(t *testing.T, b *box) { b.write(t, b.policy, `{"version":1,"repo":"a/b"}`) }, "names no script", true},
+		{"extends is absolute", extends(`"extends": "/base.json"`, releasePolicy), `cmdgate.json is not valid: extends "/base.json" must name a policy file`, true},
+		{"extends is empty", extends(`"extends": ""`, releasePolicy), `cmdgate.json is not valid: extends "" must name a policy file`, true},
+		{"extends is null", extends(`"extends": null`, releasePolicy), `cmdgate.json is not valid: extends null must name a policy file`, true},
+		{"extends is a folder", extends(`"extends": "x/.."`, releasePolicy), `cmdgate.json is not valid: extends "x/.." must name a policy file`, true},
+		{"base is missing", extends(`"extends": "none.json"`, releasePolicy), "cmdgate.json extends none.json: read the base: lstat {R}/none.json: no such file or directory", true},
+		{"base repo", extends(`"extends": "base.json"`, strings.Replace(releasePolicy, "owner/app", "app", 1)), `cmdgate.json extends base.json: the policy ` + "{R}" + `/base.json is not valid: repo "app" is not OWNER/NAME`, true},
+		{"base extends", extends(`"extends": "base.json"`, `{"version": 1, "repo": "a/b", "extends": "x.json"}`), "cmdgate.json extends base.json: the base {R}/base.json extends another policy", true},
+		{"extends beside scripts", extends(`"extends": "base.json", "scripts": []`, releasePolicy), "cmdgate.json is not valid: it extends a base, so it takes scripts from the base and must not hold them", true},
+		{"extends beside null scripts", extends(`"extends": "base.json", "scripts": null`, releasePolicy), "cmdgate.json is not valid: it extends a base, so it takes scripts from the base", true},
+		{"extends beside environment", extends(`"extends": "base.json", "environment": []`, releasePolicy), "cmdgate.json is not valid: it extends a base, so it takes environment from the base and must not hold it", true},
+		{"extends beside null environment", extends(`"extends": "base.json", "environment": null`, releasePolicy), "cmdgate.json is not valid: it extends a base, so it takes environment from the base", true},
 		{"script path is absolute", with(`"deploy/release.sh"`, `"/deploy/release.sh"`), "must name a file", true},
 		{"script path is empty", with(`"deploy/release.sh"`, `""`), "must name a file", true},
 		{"script path is a folder", with(`"deploy/release.sh"`, `"deploy/.."`), "must name a file", true},
@@ -641,8 +714,8 @@ func TestEveryOtherFailureBlocksWithoutAsking(t *testing.T) {
 			if n := len(b.asked(t)); n != 0 {
 				t.Errorf("asked %d times", n)
 			}
-			if why := reason(t, code, out); !strings.Contains(why, c.want) {
-				t.Errorf("reason %q lacks %q", why, c.want)
+			if why, want := reason(t, code, out), strings.ReplaceAll(c.want, "{R}", b.repo); !strings.Contains(why, want) {
+				t.Errorf("reason %q lacks %q", why, want)
 			}
 			if given {
 				return

@@ -55,6 +55,8 @@ resolves bare commands. A shell script can come from either. Changes to folders 
 can cause missed or extra link matches. Other programs, unlisted wrappers, `trap`, `alias` and
 renamed copies can hide actions. A hostile agent running as the same user can edit the hook or policy.
 When names coincide, the matched file supplies the reason. A missing script remains protected by name.
+A policy can name one base with `extends` and guard what the base guards under its own `repo`;
+the base must not extend another, and any fault in it blocks every command.
 
 Only an exact read-only form at the protected path can pass without approval. It must stand
 alone without assignments, apart from one `timeout` prefix and safe trailing redirects.

@@ -53,6 +53,14 @@ Then write a policy file in the repository, such as `.agents/cmdgate.json`:
 - `read_only` is optional. It lists the exact words after the script's path that need no approval. Use the script's own path, without assignments or other commands. Only a `timeout` prefix and safe trailing redirects are allowed.
 - `environment` is optional. It lists the variables that make a read-only form need approval, by `name` or by `prefix`, because they could send the script somewhere else. A variable that holds its `allow` value does not count. A `name` entry decides before a `prefix` entry.
 
+A folder that holds several repositories can guard one repository's scripts under its own name. Its policy names that repository's policy as its base, by its path from the policy file's folder:
+
+```json
+{"version": 1, "repo": "owner/workspace", "extends": "../app/.agents/cmdgate.json"}
+```
+
+- `extends` is optional. A policy with it holds only `version`, `repo`, and `extends`, and guards exactly what its base guards, under its own `repo`. Script paths start from the base file's own folder, after links. The base must not extend another policy. `cmdgate` reads the base on every call, so a change to it takes effect at once.
+
 `cmdgate` refuses a policy with an unknown, repeated, or misspelled field, and then blocks every command, so test each change with `-n`:
 
 ```text
@@ -125,7 +133,7 @@ A request must fit on one line within 4096 bytes. If it does not fit, run the pr
 ### Usage
 
 ```text
-cmdgate v0.4.0
+cmdgate v0.5.0
 Hold an agent's protected commands until the person approves them with Touch ID
 github.com/queone/gkit/tree/main/cmd/cmdgate
 
@@ -143,7 +151,7 @@ Options
   -p, --policy FILE       The repository's policy file, in JSON (required)
   -n, --dry-run           Judge the COMMAND after --, and never ask for approval
   -t, --timeout DURATION  The whole time it may take, in whole seconds, 3s to 10m (default 100s)
-  -v, --version           Print cmdgate v0.4.0 and exit
+  -v, --version           Print cmdgate v0.5.0 and exit
   -h, -?, --help          Show this help and exit
 
   Keep -t below the hook's own timeout: an agent can run the command when a hook times out.
