@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.113.1 | Update gavel to v0.98.0 |
 | 0.113.0 | cmdgate dry runs name a missing script by full path; vector round-trip test |
 | 0.112.0 | AC162 cmdgate findings show unreadable words as shell text |
 | 0.111.0 | AC161 cmdgate sends its finding to nod in request format v2 |
