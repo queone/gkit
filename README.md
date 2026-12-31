@@ -3,7 +3,7 @@ A collection of small CLI utilities written in Go.
 
 ## Project Direction
 
-gkit is an active collection of Go utilities. `rep` consolidates the former Git helper commands into one maintained interface, while the remaining utilities retain their existing names and behavior.
+gkit is an active collection of Go utilities. `rep` consolidates the former Git helper commands into one maintained interface.
 
 ## Why
 Go's tool chain is the ideal way to maintain a set of commonly used CLI utilities. They can be quickly compiled and installed whether you're in Windows, macOS, or Linux. This provides a unified and portable solution to many a scripting needs. With this setup, Go turns into a quasi-package manager for these utilities.
@@ -14,6 +14,7 @@ Go's tool chain is the ideal way to maintain a set of commonly used CLI utilitie
 - [`brew-update`](cmd/brew-update/README.md): Update, upgrade, and clean up Homebrew formulae and casks.
 - [`certgen`](cmd/certgen/README.md): Generate a private key and CSR, plus a self-signed TLS certificate, for a common name.
 - [`certls`](cmd/certls/README.md): Print the TLS certificate details of a host and port.
+- [`command-approval-gate`](cmd/command-approval-gate/README.md): Hold an agent's protected commands until the person approves them with Touch ID.
 - [`days`](cmd/days/README.md): Count calendar days between dates, or find the date N days away.
 - [`decolor`](cmd/decolor/README.md): Strip shell color escape codes from a file or piped text.
 - [`dl`](cmd/dl/README.md): Download an online video as an MP4 with yt-dlp.
@@ -22,7 +23,6 @@ Go's tool chain is the ideal way to maintain a set of commonly used CLI utilitie
 - [`ishrink`](cmd/ishrink/README.md): Shrink a HEIC, JPEG, or JPG image into a small JPEG via macOS sips.
 - [`rep`](cmd/rep/README.md): Control a collection of local Git repositories.
 - [`jy`](cmd/jy/README.md): Convert JSON to YAML and YAML to JSON.
-- [`latch`](cmd/latch/README.md): Hold an agent's protected commands until the person approves them with Touch ID.
 - [`lslan`](cmd/lslan/README.md): List the live hosts on the local network.
 - [`mdv`](cmd/mdv/README.md): View GitHub Flavored Markdown in a browser or write it as HTML.
 - [`namehunt`](cmd/namehunt/README.md): Find free usernames on any site with a predictable profile URL.

@@ -10,11 +10,11 @@ import (
 )
 
 const (
-	maxDepth = 3  // deepest command string latch reads
+	maxDepth = 3  // deepest command string command-approval-gate reads
 	maxShown = 60 // most characters of a command in a finding
 )
 
-// readNodes names each syntax node type that latch reads. A command with any
+// readNodes names each syntax node type that command-approval-gate reads. A command with any
 // other type needs approval.
 var readNodes = nameSet("File Comment Stmt Assign Redirect CallExpr Subshell Block IfClause WhileClause ForClause " +
 	"WordIter CStyleLoop BinaryCmd FuncDecl Word Lit SglQuoted DblQuoted CmdSubst ParamExp ArithmExp ArithmCmd " +
@@ -51,7 +51,7 @@ type reader struct {
 func examine(p *policy, command, cwd string, environ []string) (*reader, error) {
 	file, err := parseShell(command)
 	if err != nil {
-		return nil, fmt.Errorf("the parser rejects this command, so latch cannot read it: %w", err)
+		return nil, fmt.Errorf("the parser rejects this command, so command-approval-gate cannot read it: %w", err)
 	}
 	r := &reader{policy: p, cwd: cwd}
 	path := defaultPath
@@ -100,7 +100,7 @@ func (r *reader) singleCall(s *syntax.Stmt) *syntax.CallExpr {
 	return c
 }
 
-// parseShell is a variable so that a test can force a failure inside latch.
+// parseShell is a variable so that a test can force a failure inside command-approval-gate.
 var parseShell = func(command string) (*syntax.File, error) {
 	return syntax.NewParser(syntax.Variant(syntax.LangBash)).Parse(strings.NewReader(command), "")
 }
@@ -120,7 +120,7 @@ func (r *reader) visit(root syntax.Node) {
 			return false
 		}
 		if !readNodes[nodeName(n)] {
-			r.find("latch does not read this shell syntax (%s)", nodeName(n))
+			r.find("command-approval-gate does not read this shell syntax (%s)", nodeName(n))
 			return false
 		}
 		switch n := n.(type) {
@@ -148,7 +148,7 @@ func (r *reader) visit(root syntax.Node) {
 
 func (r *reader) nested(command, label string) {
 	if r.depth == maxDepth {
-		r.find("`%s` nests command strings more than %d deep, and latch reads no deeper", label, maxDepth)
+		r.find("`%s` nests command strings more than %d deep, and command-approval-gate reads no deeper", label, maxDepth)
 		return
 	}
 	file, err := parseShell(command)
@@ -184,7 +184,7 @@ func (r *reader) readOnly(args []arg) bool {
 }
 
 // shown returns a command's words for a finding, with ... for each word that
-// latch cannot read, cut to maxShown characters.
+// command-approval-gate cannot read, cut to maxShown characters.
 func shown(args []arg) string {
 	var out []string
 	for _, a := range args {

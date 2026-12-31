@@ -22,11 +22,11 @@ import (
 )
 
 const (
-	programName    = "latch"
-	programVersion = "0.2.0"
+	programName    = "command-approval-gate"
+	programVersion = "0.3.0"
 
 	// Both agents block the command when a hook exits 2 or prints a deny
-	// decision. latch prints the decision, and keeps exit 2 for a call that
+	// decision. command-approval-gate prints the decision, and keeps exit 2 for a call that
 	// is wrong or an answer that it cannot write.
 	exitDone  = 0
 	exitBlock = 2
@@ -34,7 +34,7 @@ const (
 	defaultTime = 100 * time.Second
 	minTime     = 3 * time.Second
 	maxTime     = 10 * time.Minute
-	// margin is the time that latch keeps, after it stops nod, to answer.
+	// margin is the time that command-approval-gate keeps, after it stops nod, to answer.
 	margin = time.Second
 
 	maxInput       = 32 << 20 // most bytes of hook input
@@ -50,27 +50,28 @@ func helpText() string {
 		Sections: []help.Section{
 			{Title: "Usage", Rows: []help.Row{
 				{Form: programName + " -p POLICY [-t DURATION]", Meaning: "Judge the shell command in the hook input on standard input"},
-				{Form: programName + " -p POLICY -n -- COMMAND", Meaning: "Print what latch would do with COMMAND, and why"},
+				{Form: programName + " -p POLICY -n -- COMMAND", Meaning: "Print what it would do with COMMAND, and why"},
 			},
 				Lines: []string{
-					"Claude Code and Codex run latch as a PreToolUse hook before each shell command. When the command",
-					"runs, links, copies, or moves a script that POLICY protects, or holds a part that latch cannot read",
-					"for sure, latch asks the person for Touch ID, or the login password, through nod. With approval, and",
-					"for every other command, it prints nothing, so the agent's own rules decide. Otherwise it blocks.",
+					"Claude Code and Codex run it as a PreToolUse hook before each shell command. When the command",
+					"runs, links, copies, or moves a script that POLICY protects, or holds a part that the gate cannot",
+					"read for sure, the gate asks the person for Touch ID, or the login password, through nod. With",
+					"approval, and for every other command, it prints nothing, so the agent's own rules decide.",
+					"Otherwise it blocks.",
 				}},
 			{Title: "Options", Rows: []help.Row{
 				{Form: "-p, --policy FILE", Meaning: "The repository's policy file, in JSON (required)"},
 				{Form: "-n, --dry-run", Meaning: "Judge the COMMAND after --, and never ask for approval"},
-				{Form: "-t, --timeout DURATION", Meaning: "The whole time latch may take, in whole seconds, 3s to 10m (default 100s)"},
+				{Form: "-t, --timeout DURATION", Meaning: "The whole time it may take, in whole seconds, 3s to 10m (default 100s)"},
 			},
 				Lines: []string{"Keep -t below the hook's own timeout: an agent can run the command when a hook times out."}},
 			{Title: "Exit", Rows: []help.Row{
-				{Form: "0", Meaning: "latch answered: nothing on standard output, or the decision that blocks the command"},
-				{Form: "2", Meaning: "Blocked: latch was called wrongly or could not answer; with -n, latch would block COMMAND"},
+				{Form: "0", Meaning: "Answered: nothing on standard output, or the decision that blocks the command"},
+				{Form: "2", Meaning: "Blocked: it was called wrongly or could not answer; with -n, it would block COMMAND"},
 			}},
 			{Title: "Examples", Rows: []help.Row{
-				{Form: programName + " -p .agents/latch.json"},
-				{Form: programName + ` -p .agents/latch.json -n -- "deploy/release.sh prod"`},
+				{Form: programName + " -p .agents/command-approval-gate.json"},
+				{Form: programName + ` -p .agents/command-approval-gate.json -n -- "deploy/release.sh prod"`},
 			}},
 		},
 	}.String()
@@ -118,7 +119,7 @@ func parseArgs(args []string) (options, error) {
 	case o.dryRun && len(pos) != 1:
 		return o, fmt.Errorf("-n needs one COMMAND after --, in quotes, and got %d words", len(pos))
 	case !o.dryRun && len(pos) != 0:
-		return o, errors.New("a COMMAND needs -n; without -n, latch reads the hook input on standard input")
+		return o, errors.New("a COMMAND needs -n; without -n, command-approval-gate reads the hook input on standard input")
 	}
 	if o.dryRun {
 		o.command = pos[0]
@@ -145,7 +146,7 @@ func run(args []string, in io.Reader, out, errs io.Writer) int {
 	start := time.Now()
 	o, err := parseArgs(args)
 	if err != nil {
-		fmt.Fprintf(errs, "%s: %v; run latch -h for usage\n", programName, err)
+		fmt.Fprintf(errs, "%s: %v; run command-approval-gate -h for usage\n", programName, err)
 		return exitBlock
 	}
 	if o.dryRun {
@@ -169,7 +170,7 @@ func hook(o options, start time.Time, in io.Reader, out, errs io.Writer) int {
 	go func() {
 		defer func() {
 			if p := recover(); p != nil {
-				done <- fmt.Errorf("latch failed, so it blocks the command: %v", p)
+				done <- fmt.Errorf("command-approval-gate failed, so it blocks the command: %v", p)
 			}
 		}()
 		done <- judge(ctx, o, end, in)
@@ -235,7 +236,7 @@ func writeDeny(out io.Writer, why string) error {
 	return err
 }
 
-// input is the part of the hook's JSON that latch uses.
+// input is the part of the hook's JSON that command-approval-gate uses.
 type input struct {
 	Session string `json:"session_id"`
 	Folder  string `json:"cwd"`
@@ -249,16 +250,16 @@ func readInput(in io.Reader) (input, error) {
 	var i input
 	b, err := io.ReadAll(io.LimitReader(in, maxInput+1))
 	if err != nil {
-		return i, fmt.Errorf("latch cannot read the hook input: %w", err)
+		return i, fmt.Errorf("command-approval-gate cannot read the hook input: %w", err)
 	}
 	if len(b) > maxInput {
 		return i, fmt.Errorf("the hook input is over %d bytes", maxInput)
 	}
 	if err := json.Unmarshal(b, &i); err != nil {
-		return i, fmt.Errorf("latch cannot read the hook input: %w", err)
+		return i, fmt.Errorf("command-approval-gate cannot read the hook input: %w", err)
 	}
 	if i.Tool.Command == nil {
-		return i, errors.New("the hook input has no tool_input.command; run latch only for the shell tool")
+		return i, errors.New("the hook input has no tool_input.command; run command-approval-gate only for the shell tool")
 	}
 	return i, nil
 }
@@ -291,7 +292,7 @@ func judge(ctx context.Context, o options, end time.Time, in io.Reader) error {
 	}
 	approver, err := open()
 	if err != nil {
-		return fmt.Errorf("this command needs approval, but latch cannot ask for it: %w\n%s", err, findings)
+		return fmt.Errorf("this command needs approval, but command-approval-gate cannot ask for it: %w\n%s", err, findings)
 	}
 	err = approver.Ask(ctx, req)
 	switch {
@@ -318,7 +319,7 @@ func open() (*approve.Approver, error) {
 // request builds the approval request for the whole command. It expires at
 // end, or up to a second before it, since the format holds whole seconds.
 func request(p *policy, command, session string, description any, end time.Time) (approval.Request, error) {
-	const cannot = "this command needs approval, but latch cannot ask for it: "
+	const cannot = "this command needs approval, but command-approval-gate cannot ask for it: "
 	if strings.ContainsFunc(command, unprintable) {
 		return approval.Request{}, errors.New(cannot +
 			"the command holds a line break or another control character; run the protected part as a command on one line")
@@ -379,7 +380,7 @@ func dryRun(o options, out io.Writer) (code int) {
 	}
 	defer func() {
 		if p := recover(); p != nil {
-			code = block(fmt.Sprintf("latch failed: %v", p))
+			code = block(fmt.Sprintf("command-approval-gate failed: %v", p))
 		}
 	}()
 	p, err := loadPolicy(o.policy)
@@ -413,6 +414,6 @@ func dryRun(o options, out io.Writer) (code int) {
 	if err != nil {
 		return block(fmt.Sprintf("%v\n%s", err, r.explain()))
 	}
-	fmt.Fprintf(out, "needs approval: latch would ask the person through nod\n%s\n", r.explain())
+	fmt.Fprintf(out, "needs approval: command-approval-gate would ask the person through nod\n%s\n", r.explain())
 	return exitDone
 }

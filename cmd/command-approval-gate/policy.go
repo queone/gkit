@@ -28,7 +28,7 @@ type policy struct {
 // script is a protected script.
 type script struct {
 	Path     string     `json:"path"`      // from the policy file's folder
-	Reason   string     `json:"reason"`    // shown when latch blocks
+	Reason   string     `json:"reason"`    // shown when command-approval-gate blocks
 	ReadOnly [][]string `json:"read_only"` // each form's words after the path
 
 	file string      // absolute path
@@ -89,7 +89,7 @@ func loadPolicy(path string) (*policy, error) {
 			return fail("script %s has no reason", s.Path)
 		}
 		s.file = filepath.Join(folder, s.Path)
-		// Without the file, latch still knows the script by its name.
+		// Without the file, command-approval-gate still knows the script by its name.
 		s.info, err = statFile(s.file)
 		if err != nil && !errors.Is(err, os.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
 			return nil, fmt.Errorf("check the protected script: %w", err)
@@ -125,7 +125,7 @@ func unusable(err error) bool {
 }
 
 // reached returns the protected script whose file is at path, directly or
-// through a symbolic or hard link. It returns an error when latch cannot
+// through a symbolic or hard link. It returns an error when command-approval-gate cannot
 // tell which file that is.
 func (p *policy) reached(path string) (*script, error) {
 	if s, ok := p.seen[path]; ok {

@@ -4,6 +4,17 @@ One section per release that made a decision or accepted a risk, newest first, w
 
 The full text up to v0.103.3, with the blocks that some bullets here refer to, is in `git show v0.103.3:./history.md`, run from this folder.
 
+## v0.108.0
+
+Decisions:
+- Rename `latch` to `command-approval-gate`, because the old name told only the approval half; agents run
+  it from hooks, so length costs nothing. Keep no `latch` alias.
+- Raise its own version to 0.3.0, since its visible name changed.
+
+Risks:
+- A hook that still runs `latch` works only while the old binary stays installed; a fresh install has none,
+  so such a hook blocks every command until it moves.
+
 ## v0.107.0
 
 Decisions:

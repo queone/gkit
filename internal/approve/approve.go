@@ -1,4 +1,4 @@
-// Package approve holds the steps latch takes to get one approval: it finds
+// Package approve holds the steps command-approval-gate takes to get one approval: it finds
 // this Mac's pinned nod public key, nod, and the folder of used one-time
 // values, asks nod under a deadline, and checks nod's answer. The caller words
 // its own messages and picks its own exit status.
