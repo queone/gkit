@@ -25,7 +25,7 @@ import (
 )
 
 // The test binary acts as a fake nod when it runs under the name nod, and as
-// command-approval-gate when asGate is set.
+// cmdgate when asGate is set.
 const (
 	asGate  = "GATE_TEST_GATE"
 	nodMode = "GATE_TEST_NOD"  // sign, none, forge, sleep, or late
@@ -111,7 +111,7 @@ func newBox(t *testing.T, script, policy string) *box {
 		t.Fatal(err)
 	}
 	b := &box{home: filepath.Join(root, "home"), repo: filepath.Join(root, "repo"), script: script}
-	b.policy = filepath.Join(b.repo, "command-approval-gate.json")
+	b.policy = filepath.Join(b.repo, "cmdgate.json")
 	name := filepath.Base(script)
 	b.write(t, filepath.Join(b.repo, script), "#!/bin/sh\n")
 	b.write(t, b.policy, policy)
@@ -197,7 +197,7 @@ func (b *box) hookInput(t *testing.T, command string) string {
 	return string(out)
 }
 
-// hook runs command-approval-gate in this process and returns its exit status and output.
+// hook runs cmdgate in this process and returns its exit status and output.
 func (b *box) hook(t *testing.T, command string) (int, string) {
 	t.Helper()
 	return b.raw(b.hookInput(t, command), "-p", b.policy)
@@ -245,7 +245,7 @@ func reason(t *testing.T, code int, out string) string {
 	if err := json.Unmarshal([]byte(out), &d); err != nil {
 		t.Fatalf("exit %d, output %q is not a decision: %v", code, out, err)
 	}
-	if code != 0 || d.Output.Event != "PreToolUse" || d.Output.Decision != "deny" || !strings.HasPrefix(d.Output.Reason, "command-approval-gate: ") {
+	if code != 0 || d.Output.Event != "PreToolUse" || d.Output.Decision != "deny" || !strings.HasPrefix(d.Output.Reason, "cmdgate: ") {
 		t.Fatalf("exit %d, decision %+v, want a deny", code, d)
 	}
 	return d.Output.Reason
@@ -303,7 +303,7 @@ var protectedForms = []string{
 	// Files that the next command could run.
 	"ln {S} x/y", "ln -s {R}/{S} x/y", "cp {S} x/y", "cp -p {S} x/y", "mv {S} x/y", "cp x/keep {S}", "cp -t x {S}", "gcp {S} x/y",
 	"cp soft x/y",
-	// Parts that command-approval-gate cannot read.
+	// Parts that cmdgate cannot read.
 	"$X", "$X prod", `"$X"`, "$(which ls)", "{D}/*", "dep*/run", "./{a,b}", "~other/x", "=x", "bash $X", "bash -c \"$X\"", "bash --what x",
 	"eval \"$X\"", "zsh -c 'ls'", "timeout $X ls", "timeout --what 5 ls", "env -S 'ls -l'", "source $X", "source <(ls)",
 	"bash -c 'bash -c \"bash -c \\\"bash -c ls\\\"\"'", "timeout -s \"$signal\" 5 ls", "env -C \"$dir\" ls", "bash -o \"$opt\" tool",
@@ -337,7 +337,7 @@ func TestProtectedCommandsAskAndOthersStaySilent(t *testing.T) {
 		})
 	}
 	t.Run("line break", func(t *testing.T) {
-		// A request holds one line, so command-approval-gate blocks these and asks nobody.
+		// A request holds one line, so cmdgate blocks these and asks nobody.
 		b := newBox(t, "deploy/release.sh", releasePolicy)
 		b.use(t)
 		for _, c := range []string{"ls\ndeploy/release.sh prod", "cat <<E\n$(deploy/release.sh)\nE", "cat <<E | tee x/log\n`deploy/release.sh`\nE"} {
@@ -508,7 +508,7 @@ func TestTheRequestHoldsTheWholeCommand(t *testing.T) {
 	if r.Action != approval.RunCommand || r.Repo != "owner/app" || r.Scope != "session-7" || r.Target != "cd deploy && ./release.sh  prod" || r.Reason != "Release the app" {
 		t.Fatalf("request %+v", r)
 	}
-	// The request ends with command-approval-gate's work, a margin before its deadline.
+	// The request ends with cmdgate's work, a margin before its deadline.
 	expires, err := time.Parse(time.RFC3339, r.ExpiresAt)
 	if err != nil || expires.Before(before.Add(40*time.Second-margin-time.Second)) || expires.After(after.Add(40*time.Second-margin)) {
 		t.Fatalf("expires %s after %s, want about %s", r.ExpiresAt, before.UTC(), 40*time.Second-margin)
@@ -592,7 +592,7 @@ func TestEveryOtherFailureBlocksWithoutAsking(t *testing.T) {
 		name   string
 		change func(*testing.T, *box)
 		want   string
-		// harmless reports that command-approval-gate blocks a harmless command too.
+		// harmless reports that cmdgate blocks a harmless command too.
 		harmless bool
 	}{
 		{"input is not JSON", input("x"), "cannot read the hook input", false},
@@ -622,11 +622,11 @@ func TestEveryOtherFailureBlocksWithoutAsking(t *testing.T) {
 		{"variable by name and prefix", with(`"name": "APP_HOST"`, `"name": "APP_HOST", "prefix": "A"`), "a name or a prefix", true},
 		{"no nod", func(t *testing.T, b *box) { os.Remove(filepath.Join(b.home, "path", "nod")) }, "find nod", false},
 		{"no key", func(t *testing.T, b *box) { os.RemoveAll(filepath.Join(b.home, "config")) }, "nod public key", false},
-		{"failure inside command-approval-gate", func(t *testing.T, b *box) {
+		{"failure inside cmdgate", func(t *testing.T, b *box) {
 			parse := parseShell
 			parseShell = func(string) (*syntax.File, error) { panic("forced") }
 			t.Cleanup(func() { parseShell = parse })
-		}, "command-approval-gate failed, so it blocks the command: forced", true},
+		}, "cmdgate failed, so it blocks the command: forced", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			b := newBox(t, "deploy/release.sh", releasePolicy)
@@ -662,7 +662,7 @@ func TestEveryOtherFailureBlocksWithoutAsking(t *testing.T) {
 	})
 	t.Run("policy in a folder of its own", func(t *testing.T) {
 		b := newBox(t, "deploy/release.sh", releasePolicy)
-		b.policy = filepath.Join(b.repo, ".agents", "command-approval-gate.json")
+		b.policy = filepath.Join(b.repo, ".agents", "cmdgate.json")
 		b.write(t, b.policy, strings.Replace(releasePolicy, `"deploy/release.sh"`, `"../deploy/release.sh"`, 1))
 		b.use(t)
 		b.check(t, true, command, "./soft")
@@ -688,7 +688,7 @@ func TestEveryOtherFailureBlocksWithoutAsking(t *testing.T) {
 		for _, args := range [][]string{{}, {"-p"}, {"-p", ""}, {"-p", b.policy, "x"}, {"-p", b.policy, "--", "ls"}, {"-p", b.policy, "--what"},
 			{"-p", b.policy, "-t", "2s"}, {"-p", b.policy, "-t", "11m"}, {"-p", b.policy, "-t", "3500ms"}, {"-p", b.policy, "-t", "x"},
 			{"-p", b.policy, "-n"}, {"-p", b.policy, "-n", "--", "ls", "x"}, {"-n", "--", "ls"}} {
-			if code, out := b.raw(b.hookInput(t, "ls"), args...); code != exitBlock || !strings.HasPrefix(out, "command-approval-gate: ") || !strings.HasSuffix(out, "run command-approval-gate -h for usage\n") {
+			if code, out := b.raw(b.hookInput(t, "ls"), args...); code != exitBlock || !strings.HasPrefix(out, "cmdgate: ") || !strings.HasSuffix(out, "run cmdgate -h for usage\n") {
 				t.Errorf("%q: exit %d, output %q, want exit 2 and usage", args, code, out)
 			}
 		}
@@ -707,7 +707,7 @@ type failWriter struct{}
 
 func (failWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
 
-// start runs command-approval-gate as its own process, so a test can stop it.
+// start runs cmdgate as its own process, so a test can stop it.
 func (b *box) start(t *testing.T, mode string, in io.Reader, args ...string) (*exec.Cmd, *bytes.Buffer) {
 	t.Helper()
 	exe, err := os.Executable()
@@ -778,7 +778,7 @@ func TestDeadlineAndStopSignalsEndNod(t *testing.T) {
 			cmd, out := b.start(t, mode, in, "-t", "3s")
 			err := cmd.Wait()
 			if took := time.Since(began); err != nil || took > 3*time.Second+allowance {
-				t.Fatalf("command-approval-gate ended with %v after %s", err, took)
+				t.Fatalf("cmdgate ended with %v after %s", err, took)
 			}
 			if why := reason(t, 0, out.String()); !strings.Contains(why, "within 3s") {
 				t.Errorf("reason %q", why)
@@ -801,7 +801,7 @@ func TestDeadlineAndStopSignalsEndNod(t *testing.T) {
 					break
 				}
 				if time.Now().After(end) {
-					t.Fatal("command-approval-gate never asked")
+					t.Fatal("cmdgate never asked")
 				}
 			}
 			began := time.Now()
@@ -831,12 +831,12 @@ func TestDryRunExplainsAndNeverAsks(t *testing.T) {
 		{"ls", exitDone, []string{"no approval needed: the agent's own rules decide"}},
 		{"deploy/release.sh status", exitDone, []string{"no approval needed: this is a read-only form of deploy/release.sh"}},
 		{"A=1 deploy/release.sh status; $X", exitDone, []string{"needs approval: ", "- deploy/release.sh changes the live site\n  this command runs it: `deploy/release.sh status`\n",
-			"- the command's name is not plain text, so command-approval-gate cannot tell what runs: `...`\n"}},
+			"- the command's name is not plain text, so cmdgate cannot tell what runs: `...`\n"}},
 		{"$A a; $A b; $A c; $A d; $A e; $A f", exitDone, []string{"`... d`\n", "`... e`\n", "`... f`\n"}},
 		{"deploy/release.sh\nls", exitBlock, []string{"blocked: ", "line break", "changes the live site"}},
 		{"ls (", exitBlock, []string{"blocked: the parser rejects"}},
 	} {
-		code, out := b.raw("", "-p", "command-approval-gate.json", "-n", "--", c.command)
+		code, out := b.raw("", "-p", "cmdgate.json", "-n", "--", c.command)
 		for _, w := range c.want {
 			if code != c.code || !strings.Contains(out, w) {
 				t.Errorf("%s: exit %d, output %q, want exit %d and %q", c.command, code, out, c.code, w)
@@ -844,11 +844,11 @@ func TestDryRunExplainsAndNeverAsks(t *testing.T) {
 		}
 	}
 	os.Remove(filepath.Join(b.home, "config/nod/nod.pem"))
-	if code, out := b.raw("", "-p", "command-approval-gate.json", "-n", "--", "deploy/release.sh x"); code != exitBlock || !strings.Contains(out, "nod public key") {
+	if code, out := b.raw("", "-p", "cmdgate.json", "-n", "--", "deploy/release.sh x"); code != exitBlock || !strings.Contains(out, "nod public key") {
 		t.Errorf("no key: exit %d, output %q", code, out)
 	}
 	os.Remove(filepath.Join(b.repo, "deploy/release.sh"))
-	if _, out := b.raw("", "-p", "command-approval-gate.json", "-n", "--", "ls"); !strings.HasPrefix(out, "note: the policy protects deploy/release.sh, and no such file exists\n") {
+	if _, out := b.raw("", "-p", "cmdgate.json", "-n", "--", "ls"); !strings.HasPrefix(out, "note: the policy protects deploy/release.sh, and no such file exists\n") {
 		t.Errorf("missing script: output %q", out)
 	}
 	if n := len(b.asked(t)); n != 0 {

@@ -22,11 +22,11 @@ import (
 )
 
 const (
-	programName    = "command-approval-gate"
-	programVersion = "0.3.0"
+	programName    = "cmdgate"
+	programVersion = "0.4.0"
 
 	// Both agents block the command when a hook exits 2 or prints a deny
-	// decision. command-approval-gate prints the decision, and keeps exit 2 for a call that
+	// decision. cmdgate prints the decision, and keeps exit 2 for a call that
 	// is wrong or an answer that it cannot write.
 	exitDone  = 0
 	exitBlock = 2
@@ -34,7 +34,7 @@ const (
 	defaultTime = 100 * time.Second
 	minTime     = 3 * time.Second
 	maxTime     = 10 * time.Minute
-	// margin is the time that command-approval-gate keeps, after it stops nod, to answer.
+	// margin is the time that cmdgate keeps, after it stops nod, to answer.
 	margin = time.Second
 
 	maxInput       = 32 << 20 // most bytes of hook input
@@ -70,8 +70,8 @@ func helpText() string {
 				{Form: "2", Meaning: "Blocked: it was called wrongly or could not answer; with -n, it would block COMMAND"},
 			}},
 			{Title: "Examples", Rows: []help.Row{
-				{Form: programName + " -p .agents/command-approval-gate.json"},
-				{Form: programName + ` -p .agents/command-approval-gate.json -n -- "deploy/release.sh prod"`},
+				{Form: programName + " -p .agents/cmdgate.json"},
+				{Form: programName + ` -p .agents/cmdgate.json -n -- "deploy/release.sh prod"`},
 			}},
 		},
 	}.String()
@@ -119,7 +119,7 @@ func parseArgs(args []string) (options, error) {
 	case o.dryRun && len(pos) != 1:
 		return o, fmt.Errorf("-n needs one COMMAND after --, in quotes, and got %d words", len(pos))
 	case !o.dryRun && len(pos) != 0:
-		return o, errors.New("a COMMAND needs -n; without -n, command-approval-gate reads the hook input on standard input")
+		return o, errors.New("a COMMAND needs -n; without -n, cmdgate reads the hook input on standard input")
 	}
 	if o.dryRun {
 		o.command = pos[0]
@@ -146,7 +146,7 @@ func run(args []string, in io.Reader, out, errs io.Writer) int {
 	start := time.Now()
 	o, err := parseArgs(args)
 	if err != nil {
-		fmt.Fprintf(errs, "%s: %v; run command-approval-gate -h for usage\n", programName, err)
+		fmt.Fprintf(errs, "%s: %v; run cmdgate -h for usage\n", programName, err)
 		return exitBlock
 	}
 	if o.dryRun {
@@ -170,7 +170,7 @@ func hook(o options, start time.Time, in io.Reader, out, errs io.Writer) int {
 	go func() {
 		defer func() {
 			if p := recover(); p != nil {
-				done <- fmt.Errorf("command-approval-gate failed, so it blocks the command: %v", p)
+				done <- fmt.Errorf("cmdgate failed, so it blocks the command: %v", p)
 			}
 		}()
 		done <- judge(ctx, o, end, in)
@@ -236,7 +236,7 @@ func writeDeny(out io.Writer, why string) error {
 	return err
 }
 
-// input is the part of the hook's JSON that command-approval-gate uses.
+// input is the part of the hook's JSON that cmdgate uses.
 type input struct {
 	Session string `json:"session_id"`
 	Folder  string `json:"cwd"`
@@ -250,16 +250,16 @@ func readInput(in io.Reader) (input, error) {
 	var i input
 	b, err := io.ReadAll(io.LimitReader(in, maxInput+1))
 	if err != nil {
-		return i, fmt.Errorf("command-approval-gate cannot read the hook input: %w", err)
+		return i, fmt.Errorf("cmdgate cannot read the hook input: %w", err)
 	}
 	if len(b) > maxInput {
 		return i, fmt.Errorf("the hook input is over %d bytes", maxInput)
 	}
 	if err := json.Unmarshal(b, &i); err != nil {
-		return i, fmt.Errorf("command-approval-gate cannot read the hook input: %w", err)
+		return i, fmt.Errorf("cmdgate cannot read the hook input: %w", err)
 	}
 	if i.Tool.Command == nil {
-		return i, errors.New("the hook input has no tool_input.command; run command-approval-gate only for the shell tool")
+		return i, errors.New("the hook input has no tool_input.command; run cmdgate only for the shell tool")
 	}
 	return i, nil
 }
@@ -292,7 +292,7 @@ func judge(ctx context.Context, o options, end time.Time, in io.Reader) error {
 	}
 	approver, err := open()
 	if err != nil {
-		return fmt.Errorf("this command needs approval, but command-approval-gate cannot ask for it: %w\n%s", err, findings)
+		return fmt.Errorf("this command needs approval, but cmdgate cannot ask for it: %w\n%s", err, findings)
 	}
 	err = approver.Ask(ctx, req)
 	switch {
@@ -319,7 +319,7 @@ func open() (*approve.Approver, error) {
 // request builds the approval request for the whole command. It expires at
 // end, or up to a second before it, since the format holds whole seconds.
 func request(p *policy, command, session string, description any, end time.Time) (approval.Request, error) {
-	const cannot = "this command needs approval, but command-approval-gate cannot ask for it: "
+	const cannot = "this command needs approval, but cmdgate cannot ask for it: "
 	if strings.ContainsFunc(command, unprintable) {
 		return approval.Request{}, errors.New(cannot +
 			"the command holds a line break or another control character; run the protected part as a command on one line")
@@ -380,7 +380,7 @@ func dryRun(o options, out io.Writer) (code int) {
 	}
 	defer func() {
 		if p := recover(); p != nil {
-			code = block(fmt.Sprintf("command-approval-gate failed: %v", p))
+			code = block(fmt.Sprintf("cmdgate failed: %v", p))
 		}
 	}()
 	p, err := loadPolicy(o.policy)
@@ -414,6 +414,6 @@ func dryRun(o options, out io.Writer) (code int) {
 	if err != nil {
 		return block(fmt.Sprintf("%v\n%s", err, r.explain()))
 	}
-	fmt.Fprintf(out, "needs approval: command-approval-gate would ask the person through nod\n%s\n", r.explain())
+	fmt.Fprintf(out, "needs approval: cmdgate would ask the person through nod\n%s\n", r.explain())
 	return exitDone
 }

@@ -4,11 +4,24 @@ One section per release that made a decision or accepted a risk, newest first, w
 
 The full text up to v0.103.3, with the blocks that some bullets here refer to, is in `git show v0.103.3:./history.md`, run from this folder.
 
+## v0.109.0
+
+Decisions:
+- Rename `command-approval-gate` to `cmdgate`, with no alias, because people still read a name that only
+  agents run, and the long one reads poorly aloud.
+- Raise its own version to 0.4.0, since its visible name changed again.
+- A Project Rule now asks for utility names that say their purpose and read well aloud; longer only when
+  people rarely type them.
+
+Risks:
+- A hook that still runs `latch` or `command-approval-gate` works only while that old binary stays
+  installed.
+
 ## v0.108.0
 
 Decisions:
 - Rename `latch` to `command-approval-gate`, because the old name told only the approval half; agents run
-  it from hooks, so length costs nothing. Keep no `latch` alias.
+  it from hooks, so length costs nothing. Keep no `latch` alias. (replaced in v0.109.0)
 - Raise its own version to 0.3.0, since its visible name changed.
 
 Risks:

@@ -14,7 +14,7 @@ Go's tool chain is the ideal way to maintain a set of commonly used CLI utilitie
 - [`brew-update`](cmd/brew-update/README.md): Update, upgrade, and clean up Homebrew formulae and casks.
 - [`certgen`](cmd/certgen/README.md): Generate a private key and CSR, plus a self-signed TLS certificate, for a common name.
 - [`certls`](cmd/certls/README.md): Print the TLS certificate details of a host and port.
-- [`command-approval-gate`](cmd/command-approval-gate/README.md): Hold an agent's protected commands until the person approves them with Touch ID.
+- [`cmdgate`](cmd/cmdgate/README.md): Hold an agent's protected commands until the person approves them with Touch ID.
 - [`days`](cmd/days/README.md): Count calendar days between dates, or find the date N days away.
 - [`decolor`](cmd/decolor/README.md): Strip shell color escape codes from a file or piped text.
 - [`dl`](cmd/dl/README.md): Download an online video as an MP4 with yt-dlp.

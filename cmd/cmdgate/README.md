@@ -1,17 +1,17 @@
-## command-approval-gate
+## cmdgate
 Hold an agent's protected commands until the person approves them with Touch ID.
 
 ### Why
 A coding agent runs shell commands for you, and some scripts cost too much to run by mistake, such as one that releases to a live site.
 An agent's own permission rules match text, so a chain, a variable, a nested shell, or a link can carry a script past them.
-`command-approval-gate` reads each command with a real shell parser. When it finds a protected script, `command-approval-gate` asks you for Touch ID or the login password through `nod`.
+`cmdgate` reads each command with a real shell parser. When it finds a protected script, `cmdgate` asks you for Touch ID or the login password through `nod`.
 It also asks when it cannot tell what will run.
 
-`command-approval-gate` guards against an agent's mistake, not against an agent that works against you. It runs as your user, so such an agent could edit the policy or the hook, or run the same action another way.
+`cmdgate` guards against an agent's mistake, not against an agent that works against you. It runs as your user, so such an agent could edit the policy or the hook, or run the same action another way.
 
 ### Setup
 Each Mac has its own nod key, because a Secure Enclave key never leaves its Mac, and only nod's Developer ID-signed app can use it.
-Once per Mac, install the signed app with `scripts/bundle.sh` in the nod repo, then create the key and pin its public key where `command-approval-gate` reads it, `$XDG_CONFIG_HOME/nod/nod.pem`, by default `~/.config/nod/nod.pem`:
+Once per Mac, install the signed app with `scripts/bundle.sh` in the nod repo, then create the key and pin its public key where `cmdgate` reads it, `$XDG_CONFIG_HOME/nod/nod.pem`, by default `~/.config/nod/nod.pem`:
 
 ```text
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/nod"
@@ -25,9 +25,9 @@ In that case, pin the existing key instead:
 nod key pub > "${XDG_CONFIG_HOME:-$HOME/.config}/nod/nod.pem"
 ```
 
-`command-approval-gate` records each used request under `$XDG_STATE_HOME/nod/nonces`, by default `~/.local/state/nod/nonces`, so an approval works once.
+`cmdgate` records each used request under `$XDG_STATE_HOME/nod/nonces`, by default `~/.local/state/nod/nonces`, so an approval works once.
 
-Then write a policy file in the repository, such as `.agents/command-approval-gate.json`:
+Then write a policy file in the repository, such as `.agents/cmdgate.json`:
 
 ```json
 {
@@ -49,14 +49,14 @@ Then write a policy file in the repository, such as `.agents/command-approval-ga
 ```
 
 - `repo` is the name that nod's prompt shows.
-- `scripts` lists each protected script, by its path from the policy file's folder, with the reason that `command-approval-gate` shows when it blocks.
+- `scripts` lists each protected script, by its path from the policy file's folder, with the reason that `cmdgate` shows when it blocks.
 - `read_only` is optional. It lists the exact words after the script's path that need no approval. Use the script's own path, without assignments or other commands. Only a `timeout` prefix and safe trailing redirects are allowed.
 - `environment` is optional. It lists the variables that make a read-only form need approval, by `name` or by `prefix`, because they could send the script somewhere else. A variable that holds its `allow` value does not count. A `name` entry decides before a `prefix` entry.
 
-`command-approval-gate` refuses a policy with an unknown, repeated, or misspelled field, and then blocks every command, so test each change with `-n`:
+`cmdgate` refuses a policy with an unknown, repeated, or misspelled field, and then blocks every command, so test each change with `-n`:
 
 ```text
-command-approval-gate -p .agents/command-approval-gate.json -n -- "deploy/release.sh prod"
+cmdgate -p .agents/cmdgate.json -n -- "deploy/release.sh prod"
 ```
 
 For Claude Code, add the hook to `.claude/settings.json`:
@@ -70,7 +70,7 @@ For Claude Code, add the hook to `.claude/settings.json`:
         "hooks": [
           {
             "type": "command",
-            "command": "command-approval-gate -p \"$CLAUDE_PROJECT_DIR/.agents/command-approval-gate.json\" || exit 2",
+            "command": "cmdgate -p \"$CLAUDE_PROJECT_DIR/.agents/cmdgate.json\" || exit 2",
             "timeout": 150,
             "onFailure": "block"
           }
@@ -92,7 +92,7 @@ For Codex, add it to `.codex/hooks.json`, then review and trust it with `/hooks`
         "hooks": [
           {
             "type": "command",
-            "command": "command-approval-gate -p \"$(git rev-parse --show-toplevel)/.agents/command-approval-gate.json\" || exit 2",
+            "command": "cmdgate -p \"$(git rev-parse --show-toplevel)/.agents/cmdgate.json\" || exit 2",
             "timeout": 150
           }
         ]
@@ -102,18 +102,18 @@ For Codex, add it to `.codex/hooks.json`, then review and trust it with `/hooks`
 }
 ```
 
-`|| exit 2` blocks the command when `command-approval-gate` is missing from `PATH` or fails. Keep `timeout` well above `command-approval-gate`'s own time, 100 seconds by default, because an agent can run the command when a hook times out.
+`|| exit 2` blocks the command when `cmdgate` is missing from `PATH` or fails. Keep `timeout` well above `cmdgate`'s own time, 100 seconds by default, because an agent can run the command when a hook times out.
 
 ### What needs approval
 - Running a protected script, including through a shell or `source`. Its filename matches in any folder and any letter case.
 - Giving a protected path to `ln`, `cp` or `mv`.
 - Using a variable or other expansion where it could hide the command, script, wrapper options or shell command string.
 
-`command-approval-gate` checks links using the hook's starting folder and `PATH`. After `cd deploy`, it still catches
+`cmdgate` checks links using the hook's starting folder and `PATH`. After `cd deploy`, it still catches
 `./release.sh` by name. It can miss a link called `./run` in the new folder or flag one in the old folder.
 It does not follow changes to folders or variables.
 
-`command-approval-gate` reads through `timeout`, `nohup`, `time`, `command`, `exec`, `nice` and `env`.
+`cmdgate` reads through `timeout`, `nohup`, `time`, `command`, `exec`, `nice` and `env`.
 It reads up to three levels of `bash -c`, `sh -c` and `eval`. Deeper strings and `zsh` strings need approval.
 It does not follow commands run by `sudo`, `xargs`, `find -exec` or other unlisted programs.
 It also misses `trap` and `alias` strings, renamed copies and scripts read from standard input
@@ -125,13 +125,13 @@ A request must fit on one line within 4096 bytes. If it does not fit, run the pr
 ### Usage
 
 ```text
-command-approval-gate v0.3.0
+cmdgate v0.4.0
 Hold an agent's protected commands until the person approves them with Touch ID
-github.com/queone/gkit/tree/main/cmd/command-approval-gate
+github.com/queone/gkit/tree/main/cmd/cmdgate
 
 Usage
-  command-approval-gate -p POLICY [-t DURATION]  Judge the shell command in the hook input on standard input
-  command-approval-gate -p POLICY -n -- COMMAND  Print what it would do with COMMAND, and why
+  cmdgate -p POLICY [-t DURATION]  Judge the shell command in the hook input on standard input
+  cmdgate -p POLICY -n -- COMMAND  Print what it would do with COMMAND, and why
 
   Claude Code and Codex run it as a PreToolUse hook before each shell command. When the command
   runs, links, copies, or moves a script that POLICY protects, or holds a part that the gate cannot
@@ -143,7 +143,7 @@ Options
   -p, --policy FILE       The repository's policy file, in JSON (required)
   -n, --dry-run           Judge the COMMAND after --, and never ask for approval
   -t, --timeout DURATION  The whole time it may take, in whole seconds, 3s to 10m (default 100s)
-  -v, --version           Print command-approval-gate v0.3.0 and exit
+  -v, --version           Print cmdgate v0.4.0 and exit
   -h, -?, --help          Show this help and exit
 
   Keep -t below the hook's own timeout: an agent can run the command when a hook times out.
@@ -153,6 +153,6 @@ Exit
   2  Blocked: it was called wrongly or could not answer; with -n, it would block COMMAND
 
 Examples
-  command-approval-gate -p .agents/command-approval-gate.json
-  command-approval-gate -p .agents/command-approval-gate.json -n -- "deploy/release.sh prod"
+  cmdgate -p .agents/cmdgate.json
+  cmdgate -p .agents/cmdgate.json -n -- "deploy/release.sh prod"
 ```

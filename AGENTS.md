@@ -166,6 +166,9 @@ Edit local sections below those headings here.
 
 ## Project Rules
 
+- Name each utility for its purpose, in a name people can read aloud. Keep it short; a utility
+  that people rarely type may take a longer name when a short one cannot say its purpose. Explain the
+  details in its help.
 - Skip `./build.sh` for a change pass limited to `scripts/*.sh` templates and their docs.
 
 Note: the build does not run the script templates.

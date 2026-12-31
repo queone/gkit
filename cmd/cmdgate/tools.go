@@ -6,7 +6,7 @@ import (
 )
 
 // wrapper describes a program or shell word that runs the command in its own
-// words. An option that no list holds needs approval, since command-approval-gate cannot tell
+// words. An option that no list holds needs approval, since cmdgate cannot tell
 // which word comes after it.
 type wrapper struct {
 	flags      string   // short options with no value
@@ -31,7 +31,7 @@ var wrappers = map[string]wrapper{
 
 var gnuNames = nameSet("timeout nohup nice env ln cp mv time")
 
-// toolName returns the name that command-approval-gate knows a program by.
+// toolName returns the name that cmdgate knows a program by.
 func toolName(name string) string {
 	base := strings.ToLower(name[strings.LastIndexByte(name, '/')+1:])
 	if strings.HasPrefix(base, "g") && gnuNames[base[1:]] {
@@ -46,7 +46,7 @@ func (r *reader) simple(words []arg, whole bool) {
 	first := true
 	for len(words) > 0 {
 		if !words[0].read {
-			r.find("the command's name is not plain text, so command-approval-gate cannot tell what runs: %s", shown(words))
+			r.find("the command's name is not plain text, so cmdgate cannot tell what runs: %s", shown(words))
 			return
 		}
 		name := words[0].text
@@ -105,7 +105,7 @@ func (r *reader) source(words []arg) {
 			return
 		case a.text == "-p":
 			if len(args) == 0 || !args[0].read {
-				r.find("command-approval-gate cannot read the search path in %s", shown(words))
+				r.find("cmdgate cannot read the search path in %s", shown(words))
 				return
 			}
 			args = args[1:]
@@ -120,7 +120,7 @@ func (r *reader) source(words []arg) {
 
 func (r *reader) script(a arg, words []arg) {
 	if !a.read {
-		r.find("command-approval-gate cannot read which file this command runs: %s", shown(words))
+		r.find("cmdgate cannot read which file this command runs: %s", shown(words))
 		return
 	}
 	r.check(a.text, asScript, "runs", words)
@@ -135,7 +135,7 @@ func (r *reader) check(name string, how lookup, use string, words []arg) bool {
 	case s != nil:
 		r.find("%s\n  this command %s it: %s", s.Reason, use, shown(words))
 	case unsure:
-		r.find("command-approval-gate cannot tell which file `%s` is: %s", name, shown(words))
+		r.find("cmdgate cannot tell which file `%s` is: %s", name, shown(words))
 	default:
 		return false
 	}
@@ -143,10 +143,10 @@ func (r *reader) check(name string, how lookup, use string, words []arg) bool {
 }
 
 // unwrap skips only options whose size is known. Option values never change
-// the starting folder or PATH that command-approval-gate uses.
+// the starting folder or PATH that cmdgate uses.
 func (r *reader) unwrap(w wrapper, tool string, words []arg) []arg {
 	stop := func() []arg {
-		r.find("command-approval-gate cannot read the options of this `%s`: %s", tool, shown(words))
+		r.find("cmdgate cannot read the options of this `%s`: %s", tool, shown(words))
 		return nil
 	}
 	i := 1
@@ -225,7 +225,7 @@ func (r *reader) eval(words []arg) {
 	var parts []string
 	for _, w := range words[1:] {
 		if !w.read {
-			r.find("command-approval-gate cannot read the words of this `eval`: %s", shown(words))
+			r.find("cmdgate cannot read the words of this `eval`: %s", shown(words))
 			return
 		}
 		parts = append(parts, w.text)
@@ -251,7 +251,7 @@ const bashLetters = "abcefhiklmnprstuvxBCDEHPToO"
 // file. A shell that reads commands from its input runs neither.
 func (r *reader) shell(tool string, words []arg) {
 	unread := func() {
-		r.find("command-approval-gate cannot read the words of this `%s`: %s", tool, shown(words))
+		r.find("cmdgate cannot read the words of this `%s`: %s", tool, shown(words))
 	}
 	isString := false
 	i := 1
@@ -304,20 +304,20 @@ func (r *reader) shell(tool string, words []arg) {
 		return
 	}
 	if !words[i].read {
-		r.find("command-approval-gate cannot read the command string of this `%s -c`: %s", tool, shown(words))
+		r.find("cmdgate cannot read the command string of this `%s -c`: %s", tool, shown(words))
 		return
 	}
 	r.nested(words[i].text, tool+" -c")
 }
 
-// otherShell checks a call of a shell whose syntax command-approval-gate does not read: only
+// otherShell checks a call of a shell whose syntax cmdgate does not read: only
 // a script file with no option before it.
 func (r *reader) otherShell(tool string, words []arg) {
 	if len(words) == 1 {
 		return
 	}
 	if v := words[1].text; !words[1].read || v != "" && (v[0] == '-' || v[0] == '+') {
-		r.find("command-approval-gate does not read a `%s` call with options: %s", tool, shown(words))
+		r.find("cmdgate does not read a `%s` call with options: %s", tool, shown(words))
 		return
 	}
 	r.script(words[1], words)

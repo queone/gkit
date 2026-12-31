@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.109.0 | AC159 command-approval-gate becomes cmdgate, and a utility naming rule |
 | 0.108.0 | AC158 latch becomes command-approval-gate, naming both guard and approval |
 | 0.107.0 | Rename repoctl to rep |
 | 0.106.6 | AC157 Check the approval trust warning by its full sentences |

@@ -12,7 +12,7 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-// unreadNodes lists the parser's node types that command-approval-gate does not read: syntax
+// unreadNodes lists the parser's node types that cmdgate does not read: syntax
 // of other shells, and BraceExp, which the parser makes only when asked. A
 // command that holds one needs approval.
 var unreadNodes = nameSet("TryClause RepeatClause FlagsArithm CallArithm TestDecl BraceExp")
@@ -59,7 +59,7 @@ func TestEveryParserNodeIsReadOrListed(t *testing.T) {
 		if has["Pos"] && has["End"] {
 			nodes[name] = true
 			if readNodes[name] == unreadNodes[name] {
-				t.Errorf("the parser has the node type %s; make command-approval-gate read it, or list it in unreadNodes", name)
+				t.Errorf("the parser has the node type %s; make cmdgate read it, or list it in unreadNodes", name)
 			}
 		}
 	}
