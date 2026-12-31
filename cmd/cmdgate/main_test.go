@@ -19,6 +19,7 @@ import (
 	"syscall"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/queone/gkit/approval"
 	"mvdan.cc/sh/v3/syntax"
@@ -76,7 +77,15 @@ func fakeNod(args []string) int {
 	if mode == "forge" {
 		body = append(body, ' ')
 	}
-	d := sha256.Sum256(append([]byte("nod-request-v1\n"), body...))
+	// Sign after the prefix of the request's format, as nod does.
+	var declared struct {
+		Format string `json:"format"`
+	}
+	if json.Unmarshal(body, &declared) != nil {
+		return 3
+	}
+	prefix := declared.Format + "\n"
+	d := sha256.Sum256(append([]byte(prefix), body...))
 	sig, err := ecdsa.SignASN1(rand.Reader, k, d[:])
 	if err != nil || os.WriteFile(args[2], sig, 0o600) != nil {
 		return 3
@@ -513,6 +522,15 @@ func TestTheRequestHoldsTheWholeCommand(t *testing.T) {
 	if r.Action != approval.RunCommand || r.Repo != "owner/app" || r.Scope != "session-7" || r.Target != "cd deploy && ./release.sh  prod" || r.Reason != "Release the app" {
 		t.Fatalf("request %+v", r)
 	}
+	// The request is v2: cmdgate's finding on one line, apart from the agent's reason.
+	const finding = "deploy/release.sh changes the live site; this command runs it: `./release.sh prod`"
+	if r.Format != approval.FormatV2 || r.Finding == nil || *r.Finding != finding {
+		got := "<nil>"
+		if r.Finding != nil {
+			got = *r.Finding
+		}
+		t.Fatalf("format %q, finding %q; want %q, %q", r.Format, got, approval.FormatV2, finding)
+	}
 	// The request ends with cmdgate's work, a margin before its deadline.
 	expires, err := time.Parse(time.RFC3339, r.ExpiresAt)
 	if err != nil || expires.Before(before.Add(40*time.Second-margin-time.Second)) || expires.After(after.Add(40*time.Second-margin)) {
@@ -926,5 +944,47 @@ func TestDryRunExplainsAndNeverAsks(t *testing.T) {
 	}
 	if n := len(b.asked(t)); n != 0 {
 		t.Errorf("asked %d times", n)
+	}
+}
+
+func TestOneLineNumbersTheFindingsAndKeepsTheNote(t *testing.T) {
+	t.Parallel()
+	r := &reader{
+		findings: []string{"a.sh acts on the host\n  this command runs it: `a.sh go`", "cmdgate cannot read the search path in `x`"},
+		canceled: []string{"AWS_PROFILE", "MUD_VM"},
+		passed:   &script{},
+	}
+	const note = "The environment sets AWS_PROFILE, MUD_VM, so a read-only form needs approval too."
+	want := "(1) a.sh acts on the host; this command runs it: `a.sh go` (2) cmdgate cannot read the search path in `x` " + note
+	if got := r.oneLine(); got != want {
+		t.Fatalf("got  %q\nwant %q", got, want)
+	}
+
+	// A long finding is cut, at a character's start, to the room the note leaves.
+	r.findings = []string{strings.Repeat("\u00e9", 600)}
+	room := maxDescription - len(note) - len(" ...")
+	want = strings.Repeat("\u00e9", room/2) + "... " + note
+	if got := r.oneLine(); got != want || len(got) > maxDescription || !utf8.ValidString(got) {
+		t.Fatalf("long finding: got %d bytes %q\nwant %d bytes %q", len(got), got, len(want), want)
+	}
+
+	// A note that leaves exactly room for "... " keeps the note whole.
+	fill := "The environment sets " + strings.Repeat("V", maxDescription-4-len("The environment sets , so a read-only form needs approval too.")) + ", so a read-only form needs approval too."
+	r.canceled = []string{fill[len("The environment sets ") : len(fill)-len(", so a read-only form needs approval too.")]}
+	if got := r.oneLine(); got != "... "+fill || len(got) != maxDescription {
+		t.Fatalf("note at the limit: got %d bytes, want %q", len(got), "... "+fill[:20])
+	}
+
+	// A note that leaves no room is cut with the rest.
+	r.canceled = []string{strings.Repeat("V", maxDescription)}
+	want = strings.Repeat("\u00e9", 510) + "..."
+	if got := r.oneLine(); got != want {
+		t.Fatalf("long note: got %d bytes, ends %q; want %d bytes", len(got), got[max(0, len(got)-20):], len(want))
+	}
+
+	// One finding is not numbered, and no note follows without a canceled pass.
+	one := &reader{findings: []string{"cmdgate cannot read the options of this `sh`: `sh -x`"}}
+	if got := one.oneLine(); got != "cmdgate cannot read the options of this `sh`: `sh -x`" {
+		t.Fatalf("one finding: %q", got)
 	}
 }

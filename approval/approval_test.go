@@ -37,9 +37,15 @@ type vectorFile struct {
 	} `json:"cases"`
 }
 
-func loadVectors(t *testing.T) vectorFile {
+// loadVectors reads nod's vector file for format v1, or for v2 when file
+// names it.
+func loadVectors(t *testing.T, file ...string) vectorFile {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("testdata", "request-v1.json"))
+	name := "request-v1.json"
+	if len(file) > 0 {
+		name = file[0]
+	}
+	b, err := os.ReadFile(filepath.Join("testdata", name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +139,12 @@ func nonceFiles(t *testing.T, dir string) []string {
 
 func TestVectorsGiveTheirExpectedResults(t *testing.T) {
 	t.Parallel()
-	v := loadVectors(t)
+	for _, file := range []string{"request-v1.json", "request-v2.json"} {
+		t.Run(file, func(t *testing.T) { checkVectors(t, loadVectors(t, file)) })
+	}
+}
+
+func checkVectors(t *testing.T, v vectorFile) {
 	key, err := ParsePublicKey([]byte(v.PublicKeyPEM))
 	if err != nil {
 		t.Fatal(err)
@@ -217,7 +228,7 @@ func TestEveryFieldRuleIsChecked(t *testing.T) {
 	trailing = trailing[:len(trailing)-1] + "B" // the unused low bits are no longer zero
 	cases := map[string]func(*Request){
 		"unknown action":          func(r *Request) { r.Action = "delete" },
-		"other format":            func(r *Request) { r.Format = "nod-request-v2" },
+		"unknown format":          func(r *Request) { r.Format = "nod-request-v3" },
 		"issued_at with offset":   func(r *Request) { r.IssuedAt = "2026-12-02T10:00:00+00:00" },
 		"issued_at with fraction": func(r *Request) { r.IssuedAt = "2026-12-02T10:00:00.5Z" },
 		"expires_at not a time":   func(r *Request) { r.ExpiresAt = "soon" },
@@ -588,6 +599,127 @@ func TestPackageDocCarriesTheTrustWarning(t *testing.T) {
 	} {
 		if !strings.Contains(doc, sentence) {
 			t.Errorf("package doc lacks the trust warning %q", sentence)
+		}
+	}
+}
+
+// signAs signs raw after prefix, so a test can sign with either format's prefix.
+func signAs(t *testing.T, k *ecdsa.PrivateKey, prefix string, raw []byte) []byte {
+	t.Helper()
+	d := sha256.Sum256(append([]byte(prefix), raw...))
+	sig, err := ecdsa.SignASN1(rand.Reader, k, d[:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sig
+}
+
+// baseV2 is base in format v2, with the finding of nod's v2 vectors.
+func baseV2() Request {
+	r := base()
+	r.Format = FormatV2
+	finding := "a variable runs a program here"
+	r.Finding = &finding
+	return r
+}
+
+func TestNewRequestV2MatchesNodsV2Bytes(t *testing.T) {
+	t.Parallel()
+	want := baseV2()
+	r, err := NewRequestV2(want.Action, want.Repo, want.Target, want.Scope, want.Reason, *want.Finding, issued, 15*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Format != FormatV2 || r.Finding == nil || *r.Finding != *want.Finding || r.IssuedAt != want.IssuedAt || r.ExpiresAt != want.ExpiresAt {
+		t.Fatalf("request %+v", r)
+	}
+	if raw, err := decodeNonce(r.Nonce); err != nil || len(raw) != nonceBytes {
+		t.Fatalf("generated nonce %q: %v", r.Nonce, err)
+	}
+	r.Nonce = want.Nonce
+	got, err := r.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := loadVectors(t, "request-v2.json")
+	if string(got) != v.Cases[0].Request || v.Cases[0].Name != "valid" {
+		t.Fatalf("bytes\n%s\nwant nod's valid v2 request\n%s", got, v.Cases[0].Request)
+	}
+}
+
+func TestAnEmptyFindingKeepsItsKeyAndV1HasNone(t *testing.T) {
+	t.Parallel()
+	empty := baseV2()
+	blank := ""
+	empty.Finding = &blank
+	if b := encode(t, empty); !strings.Contains(string(b), `"expires_at":"2026-12-02T10:15:00Z","finding":"","format":"nod-request-v2"`) {
+		t.Fatalf("empty finding bytes %s", b)
+	}
+	if _, err := empty.Bytes(); err != nil {
+		t.Fatalf("empty finding refused: %v", err)
+	}
+	if b := encode(t, base()); strings.Contains(string(b), "finding") {
+		t.Fatalf("v1 bytes hold a finding key: %s", b)
+	}
+}
+
+func TestEachFormatRefusesTheOtherFormatsFinding(t *testing.T) {
+	t.Parallel()
+	withFinding := func(f string) func(*Request) { return func(r *Request) { r.Finding = &f } }
+	for name, change := range map[string]func(*Request){
+		"v2 without a finding": func(r *Request) { r.Finding = nil },
+		"v1 with a finding":    func(r *Request) { r.Format = Format },
+		"1025 bytes":           withFinding(strings.Repeat("\u00e9", 512) + "x"),
+		"U+2028":               withFinding("a\u2028b"),
+		"unknown format":       func(r *Request) { r.Format = "nod-request-v3" },
+	} {
+		r := baseV2()
+		change(&r)
+		if _, err := r.Bytes(); !errors.Is(err, ErrInvalidRequest) {
+			t.Errorf("%s: got %v, want ErrInvalidRequest", name, err)
+		}
+	}
+	atLimit := baseV2()
+	limit := strings.Repeat("\u00e9", 512)
+	atLimit.Finding = &limit
+	if _, err := atLimit.Bytes(); err != nil {
+		t.Errorf("1024-byte finding refused: %v", err)
+	}
+}
+
+func TestASignatureNeverCrossesFormats(t *testing.T) {
+	t.Parallel()
+	k := testKey(t)
+	v1, v2 := encode(t, base()), encode(t, baseV2())
+	v3r := base()
+	v3r.Format = "nod-request-v3"
+	v3 := encode(t, v3r)
+	v1Spaced := append(append([]byte{}, v1...), ' ')
+	// A v1 body with a later key that differs from "format" only in case.
+	v1Upper := append(append([]byte{}, v1[:len(v1)-1]...), []byte(`,"FORMAT":"nod-request-v2"}`)...)
+	if _, err := Check(&k.PublicKey, v1Upper, signAs(t, k, messagePrefix, v1Upper), expectOf(base()), now, NonceDir(t.TempDir())); !errors.Is(err, ErrInvalidRequest) {
+		t.Errorf("v1 body with FORMAT, v1 prefix: got %v, want ErrInvalidRequest as before v2", err)
+	}
+	for name, c := range map[string]struct {
+		raw, sig []byte
+	}{
+		"v2 body, v1 prefix":         {v2, signAs(t, k, messagePrefix, v2)},
+		"v1 body, v2 prefix":         {v1, signAs(t, k, messagePrefixV2, v1)},
+		"malformed JSON, bad signer": {[]byte("{not json"), signAs(t, testKey(t), messagePrefix, []byte("{not json"))},
+		"v3 body, v2 prefix":         {v3, signAs(t, k, messagePrefixV2, v3)},
+		"bad v1 bytes, v2 prefix":    {v1Spaced, signAs(t, k, messagePrefixV2, v1Spaced)},
+	} {
+		// The bare sentinel, as v1 returned it, so err == ErrBadSignature holds too.
+		if _, err := Check(&k.PublicKey, c.raw, c.sig, expectOf(base()), now, NonceDir(t.TempDir())); err != ErrBadSignature {
+			t.Errorf("%s: got %v, want ErrBadSignature itself", name, err)
+		}
+	}
+	for name, c := range map[string]struct {
+		raw    []byte
+		prefix string
+	}{"v1": {v1, messagePrefix}, "v2": {v2, messagePrefixV2}} {
+		if _, err := Check(&k.PublicKey, c.raw, signAs(t, k, c.prefix, c.raw), expectOf(base()), now, NonceDir(t.TempDir())); err != nil {
+			t.Errorf("%s with its own prefix: %v", name, err)
 		}
 	}
 }

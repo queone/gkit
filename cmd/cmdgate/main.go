@@ -23,7 +23,7 @@ import (
 
 const (
 	programName    = "cmdgate"
-	programVersion = "0.5.0"
+	programVersion = "0.6.0"
 
 	// Both agents block the command when a hook exits 2 or prints a deny
 	// decision. cmdgate prints the decision, and keeps exit 2 for a call that
@@ -286,7 +286,7 @@ func judge(ctx context.Context, o options, end time.Time, in io.Reader) error {
 		return nil
 	}
 	findings := r.explain()
-	req, err := request(p, *i.Tool.Command, i.Session, i.Tool.Description, end)
+	req, err := request(p, *i.Tool.Command, i.Session, i.Tool.Description, r.oneLine(), end)
 	if err != nil {
 		return fmt.Errorf("%w\n%s", err, findings)
 	}
@@ -316,9 +316,10 @@ func open() (*approve.Approver, error) {
 	return a, err
 }
 
-// request builds the approval request for the whole command. It expires at
-// end, or up to a second before it, since the format holds whole seconds.
-func request(p *policy, command, session string, description any, end time.Time) (approval.Request, error) {
+// request builds the v2 approval request for the whole command, with the
+// agent's description as its reason and cmdgate's finding. It expires at end,
+// or up to a second before it, since the format holds whole seconds.
+func request(p *policy, command, session string, description any, finding string, end time.Time) (approval.Request, error) {
 	const cannot = "this command needs approval, but cmdgate cannot ask for it: "
 	if strings.ContainsFunc(command, unprintable) {
 		return approval.Request{}, errors.New(cannot +
@@ -330,7 +331,7 @@ func request(p *policy, command, session string, description any, end time.Time)
 		return approval.Request{}, errors.New(cannot + "no time is left")
 	}
 	reason, _ := description.(string)
-	req, err := approval.NewRequest(approval.RunCommand, p.Repo, command, session, cleanReason(reason), now, ttl)
+	req, err := approval.NewRequestV2(approval.RunCommand, p.Repo, command, session, cleanReason(reason), finding, now, ttl)
 	if err != nil {
 		return req, fmt.Errorf(cannot+"%w", err)
 	}
@@ -343,19 +344,69 @@ func unprintable(c rune) bool { return unicode.Is(unicode.Cc, c) || c == '\u2028
 // cleanReason makes the agent's description fit a request: one line of valid
 // text, cut to the format's limit.
 func cleanReason(s string) string {
-	s = strings.TrimSpace(strings.Map(func(c rune) rune {
+	return cut(cleanText(s), maxDescription)
+}
+
+// cleanText makes s one line of valid text.
+func cleanText(s string) string {
+	return strings.TrimSpace(strings.Map(func(c rune) rune {
 		if unprintable(c) {
 			return ' '
 		}
 		return c
 	}, strings.ToValidUTF8(s, "?")))
-	if len(s) > maxDescription {
-		s = s[:maxDescription]
-		for !utf8.ValidString(s) {
-			s = s[:len(s)-1]
-		}
+}
+
+// cut returns s cut to at most n bytes, at a character's start.
+func cut(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	s = s[:n]
+	for !utf8.ValidString(s) {
+		s = s[:len(s)-1]
 	}
 	return s
+}
+
+// oneLine returns the findings and the environment note as one line for the
+// request's finding: a finding's own line break becomes "; ", several are
+// numbered, and the note follows. Over the format's limit, the findings are
+// cut to fit and end with "...", and the note stays whole; when the note
+// leaves no room, the whole line is cut and ends with "...".
+func (r *reader) oneLine() string {
+	var parts []string
+	for i, f := range r.findings {
+		f = strings.ReplaceAll(f, "\n  ", "; ")
+		if len(r.findings) > 1 {
+			f = fmt.Sprintf("(%d) %s", i+1, f)
+		}
+		parts = append(parts, f)
+	}
+	text, note := cleanText(strings.Join(parts, " ")), cleanText(r.note())
+	join := func(a, b string) string {
+		if a == "" || b == "" {
+			return a + b
+		}
+		return a + " " + b
+	}
+	const more = "..."
+	if whole := join(text, note); len(whole) <= maxDescription {
+		return whole
+	}
+	if room := maxDescription - len(note) - 1 - len(more); note != "" && room >= 0 {
+		return join(cut(text, room)+more, note)
+	}
+	return cut(join(text, note), maxDescription-len(more)) + more
+}
+
+// note returns the sentence on the variables that cancel a read-only form's
+// pass, or "" when none does.
+func (r *reader) note() string {
+	if r.passed == nil || len(r.canceled) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("The environment sets %s, so a read-only form needs approval too.", strings.Join(r.canceled, ", "))
 }
 
 // explain returns the findings, one to a line, and the variables that matter.
@@ -365,8 +416,8 @@ func (r *reader) explain() string {
 		lines = append(lines, "- "+f)
 	}
 
-	if r.passed != nil && len(r.canceled) > 0 {
-		lines = append(lines, fmt.Sprintf("The environment sets %s, so a read-only form needs approval too.", strings.Join(r.canceled, ", ")))
+	if note := r.note(); note != "" {
+		lines = append(lines, note)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -407,7 +458,7 @@ func dryRun(o options, out io.Writer) (code int) {
 		fmt.Fprintln(out, "no approval needed: the agent's own rules decide")
 		return exitDone
 	}
-	_, err = request(p, o.command, "dry-run", nil, time.Now().Add(o.timeout-margin))
+	_, err = request(p, o.command, "dry-run", nil, r.oneLine(), time.Now().Add(o.timeout-margin))
 	if err == nil {
 		_, err = open()
 	}

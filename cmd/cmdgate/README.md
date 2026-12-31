@@ -10,6 +10,7 @@ It also asks when it cannot tell what will run.
 `cmdgate` guards against an agent's mistake, not against an agent that works against you. It runs as your user, so such an agent could edit the policy or the hook, or run the same action another way.
 
 ### Setup
+`cmdgate` needs nod v0.8.0 or later, which shows `cmdgate`'s reason for asking apart from the agent's words.
 Each Mac has its own nod key, because a Secure Enclave key never leaves its Mac, and only nod's Developer ID-signed app can use it.
 Once per Mac, install the signed app with `scripts/bundle.sh` in the nod repo, then create the key and pin its public key where `cmdgate` reads it, `$XDG_CONFIG_HOME/nod/nod.pem`, by default `~/.config/nod/nod.pem`:
 
@@ -133,7 +134,7 @@ A request must fit on one line within 4096 bytes. If it does not fit, run the pr
 ### Usage
 
 ```text
-cmdgate v0.5.0
+cmdgate v0.6.0
 Hold an agent's protected commands until the person approves them with Touch ID
 github.com/queone/gkit/tree/main/cmd/cmdgate
 
@@ -151,7 +152,7 @@ Options
   -p, --policy FILE       The repository's policy file, in JSON (required)
   -n, --dry-run           Judge the COMMAND after --, and never ask for approval
   -t, --timeout DURATION  The whole time it may take, in whole seconds, 3s to 10m (default 100s)
-  -v, --version           Print cmdgate v0.5.0 and exit
+  -v, --version           Print cmdgate v0.6.0 and exit
   -h, -?, --help          Show this help and exit
 
   Keep -t below the hook's own timeout: an agent can run the command when a hook times out.

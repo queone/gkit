@@ -1,9 +1,12 @@
 // Package approval builds, asks for, and checks approval requests that nod
 // signs after the person approves them with Touch ID or the login password.
 //
-// nod owns the request format; this package follows format v1, nod-request-v1,
-// which nod's spec/request-v1.md defines. A caller builds a Request with
-// NewRequest, gets nod's signature with Ask under its own deadline, and acts
+// nod owns the request format; this package follows formats v1,
+// nod-request-v1, and v2, nod-request-v2, which nod's spec/request-v1.md and
+// spec/request-v2.md define. v2 adds a signed finding, the caller's own reason
+// for asking, which nod v0.8.0 and later show apart from the agent's words. A
+// caller builds a Request with NewRequest or NewRequestV2, gets nod's signature
+// with Ask under its own deadline, and acts
 // only when Check accepts the signature, the request, its expiry, the
 // expected action, repo, target, and scope, and a one-time value (nonce) that
 // no earlier approval used.
@@ -35,14 +38,21 @@ import (
 	"unicode/utf8"
 )
 
-// Format is the request format this package builds and checks.
+// Format is request format v1, which NewRequest builds.
 const Format = "nod-request-v1"
 
-// messagePrefix comes before the request bytes in every signed message, so a
-// request signature is valid for no other use of the key.
-const messagePrefix = Format + "\n"
+// FormatV2 is request format v2, which NewRequestV2 builds.
+const FormatV2 = "nod-request-v2"
 
-// Limits from format v1.
+// messagePrefix comes before v1 request bytes in every signed message, and
+// messagePrefixV2 before v2 ones, so a request signature is valid for no
+// other use of the key and for no other format.
+const (
+	messagePrefix   = Format + "\n"
+	messagePrefixV2 = FormatV2 + "\n"
+)
+
+// Limits from formats v1 and v2.
 const (
 	maxLifetime  = 15 * time.Minute // expires_at is at most this long after issued_at
 	maxClockSkew = 60 * time.Second // issued_at is at most this far ahead of the checker's clock; nod uses the same limit
@@ -50,6 +60,7 @@ const (
 	minNonce     = 16
 	maxNonce     = 64
 	maxReason    = 1024
+	maxFinding   = 1024
 	maxTarget    = 4096
 	timeLayout   = "2006-01-02T15:04:05Z"
 )
@@ -75,18 +86,21 @@ var (
 	ErrReplayed       = errors.New("approval request nonce was already used")
 )
 
-// Request is one v1 approval request. Every value is a string, and the
+// Request is one v1 or v2 approval request. Every value is a string, and the
 // fields follow canonical key order, so Bytes encodes them in that order.
+// Finding is nil in v1, which has no finding key, and set in v2, which always
+// has one, even when it is empty.
 type Request struct {
-	Action    Action `json:"action"`
-	ExpiresAt string `json:"expires_at"`
-	Format    string `json:"format"`
-	IssuedAt  string `json:"issued_at"`
-	Nonce     string `json:"nonce"`
-	Reason    string `json:"reason"`
-	Repo      string `json:"repo"`
-	Scope     string `json:"scope"`
-	Target    string `json:"target"`
+	Action    Action  `json:"action"`
+	ExpiresAt string  `json:"expires_at"`
+	Finding   *string `json:"finding,omitempty"`
+	Format    string  `json:"format"`
+	IssuedAt  string  `json:"issued_at"`
+	Nonce     string  `json:"nonce"`
+	Reason    string  `json:"reason"`
+	Repo      string  `json:"repo"`
+	Scope     string  `json:"scope"`
+	Target    string  `json:"target"`
 }
 
 // Expect is what the caller intends to allow; Check requires each field to
@@ -106,6 +120,18 @@ var repoPattern = regexp.MustCompile(`^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$`)
 // agent's stated reason and may be empty. It returns ErrInvalidRequest when
 // ttl is under 1 second or over 15 minutes, or any field breaks a v1 rule.
 func NewRequest(action Action, repo, target, scope, reason string, now time.Time, ttl time.Duration) (Request, error) {
+	return newRequest(action, repo, target, scope, reason, nil, now, ttl)
+}
+
+// NewRequestV2 builds a v2 request as NewRequest builds a v1 one, with
+// finding, the caller's own reason for asking, which may be empty. It returns
+// ErrInvalidRequest when any field breaks a v2 rule.
+func NewRequestV2(action Action, repo, target, scope, reason, finding string, now time.Time, ttl time.Duration) (Request, error) {
+	return newRequest(action, repo, target, scope, reason, &finding, now, ttl)
+}
+
+// newRequest builds a v1 request when finding is nil, and a v2 one otherwise.
+func newRequest(action Action, repo, target, scope, reason string, finding *string, now time.Time, ttl time.Duration) (Request, error) {
 	if ttl < time.Second || ttl > maxLifetime {
 		return Request{}, fmt.Errorf("%w: lifetime %s is not at least 1s and at most %s", ErrInvalidRequest, ttl, maxLifetime)
 	}
@@ -114,10 +140,15 @@ func NewRequest(action Action, repo, target, scope, reason string, now time.Time
 		return Request{}, fmt.Errorf("approval: make nonce: %w", err)
 	}
 	issued := now.UTC().Truncate(time.Second)
+	format := Format
+	if finding != nil {
+		format = FormatV2
+	}
 	r := Request{
 		Action:    action,
 		ExpiresAt: issued.Add(ttl.Truncate(time.Second)).Format(timeLayout),
-		Format:    Format,
+		Finding:   finding,
+		Format:    format,
 		IssuedAt:  issued.Format(timeLayout),
 		Nonce:     base64.RawURLEncoding.EncodeToString(raw),
 		Reason:    reason,
@@ -152,15 +183,19 @@ func canonical(r Request) ([]byte, error) {
 	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), nil
 }
 
-// validate applies every v1 field rule.
+// validate applies every field rule of the request's format.
 func (r Request) validate() error {
 	bad := func(format string, args ...any) error {
 		return fmt.Errorf("%w: %s", ErrInvalidRequest, fmt.Sprintf(format, args...))
 	}
-	for _, f := range []struct{ name, value string }{
+	fields := []struct{ name, value string }{
 		{"action", string(r.Action)}, {"expires_at", r.ExpiresAt}, {"format", r.Format}, {"issued_at", r.IssuedAt},
 		{"nonce", r.Nonce}, {"reason", r.Reason}, {"repo", r.Repo}, {"scope", r.Scope}, {"target", r.Target},
-	} {
+	}
+	if r.Finding != nil {
+		fields = append(fields, struct{ name, value string }{"finding", *r.Finding})
+	}
+	for _, f := range fields {
 		if !utf8.ValidString(f.value) {
 			return bad("%s is not valid UTF-8", f.name)
 		}
@@ -175,8 +210,16 @@ func (r Request) validate() error {
 	default:
 		return bad("unknown action %q", r.Action)
 	}
-	if r.Format != Format {
-		return bad("format %q is not %s", r.Format, Format)
+	switch {
+	case r.Format == Format && r.Finding != nil:
+		return bad("a %s request has no finding", Format)
+	case r.Format == FormatV2 && r.Finding == nil:
+		return bad("a %s request needs a finding", FormatV2)
+	case r.Format != Format && r.Format != FormatV2:
+		return bad("format %q is not %s or %s", r.Format, Format, FormatV2)
+	}
+	if r.Finding != nil && len(*r.Finding) > maxFinding {
+		return bad("finding is over %d bytes", maxFinding)
 	}
 	issued, err := parseTime(r.IssuedAt)
 	if err != nil {
@@ -250,8 +293,10 @@ func ParsePublicKey(pemBytes []byte) (*ecdsa.PublicKey, error) {
 }
 
 // Check runs nod's checker steps on request, the exact bytes nod signed, and
-// signature, its DER ECDSA signature, at time now: the signature against key;
-// the canonical encoding and every v1 rule; issued_at at most a minute ahead
+// signature, its DER ECDSA signature, at time now: the signature against key,
+// over the v1 prefix or else the v2 prefix, with the request's format required
+// to be the one whose prefix verified; the canonical encoding and every rule
+// of that format; issued_at at most a minute ahead
 // of now; expiry; an exact match with want; and last, nonces.Use, so only an
 // otherwise valid approval uses up its nonce. It returns the parsed request
 // when the caller may act.
@@ -259,20 +304,39 @@ func Check(key *ecdsa.PublicKey, request, signature []byte, want Expect, now tim
 	if key == nil || nonces == nil {
 		return Request{}, errors.New("approval: Check needs a public key and a nonce store")
 	}
-	msg := append([]byte(messagePrefix), request...)
-	digest := sha256.Sum256(msg)
-	if !ecdsa.VerifyASN1(key, digest[:], signature) {
+	signedAs := ""
+	for _, f := range []struct{ format, prefix string }{{Format, messagePrefix}, {FormatV2, messagePrefixV2}} {
+		digest := sha256.Sum256(append([]byte(f.prefix), request...))
+		if ecdsa.VerifyASN1(key, digest[:], signature) {
+			signedAs = f.format
+			break
+		}
+	}
+	if signedAs == "" {
 		return Request{}, ErrBadSignature
 	}
 
+	// A signature binds one format. Before v2, a v2 prefix never verified, so
+	// a v2 signature on anything but a canonical v2 request stays
+	// ErrBadSignature. A v1 signature on a canonical v2 request is
+	// ErrBadSignature too. Every other v1 result is unchanged.
 	var r Request
 	dec := json.NewDecoder(bytes.NewReader(request))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&r); err != nil {
-		return Request{}, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
+	decodeErr := dec.Decode(&r)
+	var rebuilt []byte
+	if decodeErr == nil {
+		rebuilt, _ = canonical(r)
 	}
-	rebuilt, err := canonical(r)
-	if err != nil || !bytes.Equal(rebuilt, request) {
+	isCanonical := decodeErr == nil && bytes.Equal(rebuilt, request)
+	if signedAs == FormatV2 && (!isCanonical || r.Format != FormatV2) ||
+		signedAs == Format && isCanonical && r.Format == FormatV2 {
+		return Request{}, ErrBadSignature
+	}
+	if decodeErr != nil {
+		return Request{}, fmt.Errorf("%w: %v", ErrInvalidRequest, decodeErr)
+	}
+	if !isCanonical {
 		return Request{}, fmt.Errorf("%w: the bytes are not in canonical form", ErrInvalidRequest)
 	}
 	if err := r.validate(); err != nil {

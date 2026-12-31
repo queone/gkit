@@ -1,0 +1,50 @@
+{
+  "cases" : [
+    {
+      "expected_result" : "valid",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "valid",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"finding\":\"a variable runs a program here\",\"format\":\"nod-request-v2\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"AAECAwQFBgcICQoLDA0ODw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEYCIQD9uLo1tDH7yJ7wA7U0j1E6QUxWwpiatynCOGNK7sNtdwIhAPzyiEp4p3PTFcj0exOjLSfYivKCEonxiyUzRWhmwyYF"
+    },
+    {
+      "expected_result" : "expired",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "expired",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T09:50:00Z\",\"finding\":\"a variable runs a program here\",\"format\":\"nod-request-v2\",\"issued_at\":\"2026-12-02T09:40:00Z\",\"nonce\":\"EBESExQVFhcYGRobHB0eHw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEYCIQCFbPEhe56CzoC8Tvo/A5tVCq8KBkJ1ndiotJkTMynLBQIhAOSqrOwYWp1CMbjXqBQlLWtAe/N1KQKIcCzrKp1lTC/R"
+    },
+    {
+      "expected_result" : "wrong-scope",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "wrong-scope",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"finding\":\"a variable runs a program here\",\"format\":\"nod-request-v2\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"ICEiIyQlJicoKSorLC0uLw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-other\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEUCIQDgdbYqD6qilQ+5FnxCXSqmvC6NlDG3mOdQxE+QSzgboQIgIWF+Cr9fAOJ0vC2TcQGSR+up9YlUqNPaRuvSBIXs+G0="
+    },
+    {
+      "expected_result" : "bad-signature",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "tampered",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"finding\":\"a variable runs a program there\",\"format\":\"nod-request-v2\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"MDEyMzQ1Njc4OTo7PD0-Pw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEUCIB5mOYOz6NjSetE2PBZegwUv/dF8XaUS2zB6Ckx4FwQHAiEA9/9dPj9Exiu3/nkRz7+1A60biwXkFyP2DD9lWP+u1Fo="
+    },
+    {
+      "expected_result" : "bad-signature",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "no-prefix",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"finding\":\"a variable runs a program here\",\"format\":\"nod-request-v2\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"QEFCQ0RFRkdISUpLTE1OTw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEQCIH6gK36bAqp4R2lAdmF0/npWN4vA87iZRpBE5CWgCAqmAiAGhd7YlsbqJaSCxpwMwVESLKKw5foOwf1HQTA7NAb9+A=="
+    },
+    {
+      "expected_result" : "bad-signature",
+      "expected_scope" : "hook-session-7f3a",
+      "name" : "wrong-key",
+      "request" : "{\"action\":\"run-command\",\"expires_at\":\"2026-12-02T10:15:00Z\",\"finding\":\"a variable runs a program here\",\"format\":\"nod-request-v2\",\"issued_at\":\"2026-12-02T10:00:00Z\",\"nonce\":\"UFFSU1RVVldYWVpbXF1eXw\",\"reason\":\"check the release\",\"repo\":\"example/app\",\"scope\":\"hook-session-7f3a\",\"target\":\"echo \\\"a<b>c\\\" && cat 'x\\\\y' > out.txt\"}",
+      "signature" : "MEUCIGkhgYm0gWmcITnf87HSo+/iVQxyA+RZ6VAZyApwibhtAiEApnRvTZgxcU0pb+/ZGAr3KQBWI6nuZsEMzdt2C3Y+Fs0="
+    }
+  ],
+  "check_time" : "2026-12-02T10:05:00Z",
+  "format" : "nod-request-v2",
+  "note" : "Test-only key derived from public text in Tests/NodCoreTests/VectorTests.swift. Never trust it outside tests.",
+  "public_key_pem" : "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAES8HuCUbWbVZi7nH1jecbZziHt3Qg\nCK6TX1inOu03FZM8uD197A8vUWlu0MfYC4p2v9ptgLiffoq2z2sDUBmtLQ==\n-----END PUBLIC KEY-----"
+}

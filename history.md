@@ -4,6 +4,20 @@ One section per release that made a decision or accepted a risk, newest first, w
 
 The full text up to v0.103.3, with the blocks that some bullets here refer to, is in `git show v0.103.3:./history.md`, run from this folder.
 
+## v0.111.0
+
+Decisions:
+- `cmdgate` asks nod with request format v2 and puts its finding in the signed `finding` field, so
+  nod shows why it asked apart from the agent's words.
+- Bind each signature to one format: the v2 prefix counts only for a strict, canonical v2 body, and a
+  v2 body under the v1 prefix gives `ErrBadSignature`. Other results stay.
+- Add no fallback to v1, since an older nod refuses v2 and `cmdgate` then blocks, which is safe.
+- Raise its own version to 0.6.0, since its requests changed.
+
+Risks:
+- `cmdgate` needs nod v0.8.0 or later.
+- `Request` gains a field, so an importer that builds it with an unkeyed literal must add one.
+
 ## v0.110.0
 
 Decisions:
