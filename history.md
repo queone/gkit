@@ -4,6 +4,15 @@ One section per release that made a decision or accepted a risk, newest first, w
 
 The full text up to v0.103.3, with the blocks that some bullets here refer to, is in `git show v0.103.3:./history.md`, run from this folder.
 
+## v0.112.0
+
+Decisions:
+- A `cmdgate` finding shows each word it cannot read as one-line shell text from the parser's
+  printer, not `...`, so nod's box names the word that caused the stop.
+- Use the printer, not source bytes, since bytes need each nested string's offsets; its spacing can
+  differ from the command.
+- Raise its own version to 0.6.1, since nothing new is accepted or refused.
+
 ## v0.111.0
 
 Decisions:

@@ -64,7 +64,9 @@ Environment rules can cancel the pass. Exact names take priority over the longes
 
 `cmdgate` asks `nod` once for the whole command, in format v2: the agent's description is the
 reason, and its findings, on one line, are the finding that nod v0.8.0 or later shows in its own
-box. An older nod refuses v2, so the command is blocked. Approval or a harmless command leaves the agent's
+box. A finding shows each word `cmdgate` cannot read as one-line shell text, such as `$x`,
+as the shell parser prints it back, so its spacing can differ from the command.
+An older nod refuses v2, so the command is blocked. Approval or a harmless command leaves the agent's
 rules in force. Refusals, errors and late answers block the command. The deadline covers input
 and approval, with one second reserved to stop `nod` and reply. Input over 32 MiB is rejected.
 Dry runs never start `nod`. Checking the setup can create the folder for used approval IDs.

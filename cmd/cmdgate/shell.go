@@ -183,13 +183,14 @@ func (r *reader) readOnly(args []arg) bool {
 	return r.passed != nil && len(r.canceled) == 0
 }
 
-// shown returns a command's words for a finding, with ... for each word that
-// cmdgate cannot read, cut to maxShown characters.
+// shown returns a command's words for a finding on one line, each word that
+// cmdgate cannot read as shell text, with every whitespace run made one space,
+// even inside quotes. The whole excerpt is cut to maxShown characters.
 func shown(args []arg) string {
 	var out []string
 	for _, a := range args {
 		if !a.read {
-			a.text = "..."
+			a.text = a.source
 		}
 		out = append(out, strings.Fields(a.text)...)
 	}

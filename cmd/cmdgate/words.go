@@ -8,6 +8,7 @@ import (
 
 type arg struct {
 	text       string
+	source     string // the word as shell text, set only when read is false
 	read       bool
 	assignment bool
 }
@@ -18,11 +19,24 @@ func (r *reader) arg(w *syntax.Word) arg {
 	d := decoder{home: r.home, noEscape: r.backquotes > 0}
 	for i, part := range w.Parts {
 		if !d.part(part, i == 0, i == len(w.Parts)-1) {
-			return arg{assignment: envAssignment(w)}
+			return arg{source: source(w), assignment: envAssignment(w)}
 		}
 	}
 	value := d.out.String()
-	return arg{text: value, read: !d.pattern || value == "[" || value == "[["}
+	if d.pattern && value != "[" && value != "[[" {
+		return arg{text: value, source: source(w)}
+	}
+	return arg{text: value, read: true}
+}
+
+// source prints a word back as shell text, for a finding. Single-line mode
+// joins the commands in a substitution with semicolons; shown folds any line
+// break left inside quotes. The printer can fail only on a writer error or a
+// node that is not a word, so it cannot fail here.
+func source(w *syntax.Word) string {
+	var b strings.Builder
+	_ = syntax.NewPrinter(syntax.SingleLine(true)).Print(&b, w)
+	return b.String()
 }
 
 // An env assignment with a quoted value stays one argument even if its

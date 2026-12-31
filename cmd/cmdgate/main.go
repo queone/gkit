@@ -23,7 +23,7 @@ import (
 
 const (
 	programName    = "cmdgate"
-	programVersion = "0.6.0"
+	programVersion = "0.6.1"
 
 	// Both agents block the command when a hook exits 2 or prints a deny
 	// decision. cmdgate prints the decision, and keeps exit 2 for a call that
