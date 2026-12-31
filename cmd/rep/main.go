@@ -1,4 +1,4 @@
-// Command repoctl controls a collection of local Git repositories.
+// Command rep controls a collection of local Git repositories.
 package main
 
 import (
@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	programName    = "repoctl"
-	programVersion = "0.6.0"
+	programName    = "rep"
+	programVersion = "0.7.0"
 	yellow         = "\033[38;5;226m"
 	reset          = "\033[0m"
 )
@@ -99,7 +99,7 @@ func parse(args []string) (command, error) {
 	}
 	for _, arg := range args[1:] {
 		if strings.HasPrefix(arg, "-") {
-			return command{}, usageError("parse operand: unsupported option; use repoctl --help")
+			return command{}, usageError("parse operand: unsupported option; use rep --help")
 		}
 	}
 	name := args[0]
@@ -108,26 +108,26 @@ func parse(args []string) (command, error) {
 		return command{name: map[string]string{"s": "status", "status": "status", "p": "pull", "pull": "pull", "b": "build", "build": "build"}[name], args: args[1:]}, nil
 	case "l", "list":
 		if len(args) != 1 {
-			return command{}, usageError("list: expected no arguments; use repoctl --help")
+			return command{}, usageError("list: expected no arguments; use rep --help")
 		}
 		return command{name: "list"}, nil
 	case "c", "clone":
 		return parseClone(args[1:])
 	default:
-		return command{}, usageError(fmt.Sprintf("parse command %q: expected s/status, p/pull, c/clone, l/list, or b/build; use repoctl --help", name))
+		return command{}, usageError(fmt.Sprintf("parse command %q: expected s/status, p/pull, c/clone, l/list, or b/build; use rep --help", name))
 	}
 }
 
 func parseClone(args []string) (command, error) {
 	if len(args) == 0 {
-		return command{}, usageError("clone: expected NAME, OWNER/REPO, or OWNER REPO ...; use repoctl --help")
+		return command{}, usageError("clone: expected NAME, OWNER/REPO, or OWNER REPO ...; use rep --help")
 	}
 	if slices.Contains(args, "") {
-		return command{}, usageError("clone: OWNER and REPO names must not be empty; use repoctl --help")
+		return command{}, usageError("clone: OWNER and REPO names must not be empty; use rep --help")
 	}
 	if strings.Contains(args[0], "/") {
 		if len(args) != 1 || !validQualified(args[0]) {
-			return command{}, usageError("clone: OWNER/REPO must have exactly one '/' with both parts non-empty; use repoctl --help")
+			return command{}, usageError("clone: OWNER/REPO must have exactly one '/' with both parts non-empty; use rep --help")
 		}
 		return command{name: "clone", args: args}, nil
 	}
@@ -146,7 +146,7 @@ func runLocal(operation string, requested []string, color bool, stdout io.Writer
 	}
 	for _, name := range requested {
 		if !containsRepo(repos, name) {
-			return usageError(fmt.Sprintf("select repository %q: no matching immediate Git repository; use repoctl --help", name))
+			return usageError(fmt.Sprintf("select repository %q: no matching immediate Git repository; use rep --help", name))
 		}
 	}
 	if len(requested) > 0 {
@@ -206,7 +206,7 @@ func runClone(args []string, color bool, stdout io.Writer) error {
 	}
 	for _, name := range names {
 		if !validName(name) {
-			return usageError("clone: repository names must be simple directory names; use repoctl --help")
+			return usageError("clone: repository names must be simple directory names; use rep --help")
 		}
 	}
 	repos := make([]repoResult, 0, len(names))
@@ -233,7 +233,7 @@ func resolveClone(args []string) (string, []string, error) {
 	if len(args) == 1 && strings.Contains(args[0], "/") {
 		parts := strings.Split(args[0], "/")
 		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-			return "", nil, usageError("clone: OWNER/REPO must have exactly one '/' with both parts non-empty; use repoctl --help")
+			return "", nil, usageError("clone: OWNER/REPO must have exactly one '/' with both parts non-empty; use rep --help")
 		}
 		return parts[0], []string{parts[1]}, nil
 	}
@@ -241,7 +241,7 @@ func resolveClone(args []string) (string, []string, error) {
 		return args[0], args[1:], nil
 	}
 	if len(args) != 1 {
-		return "", nil, usageError("clone: expected NAME, OWNER/REPO, or OWNER REPO ...; use repoctl --help")
+		return "", nil, usageError("clone: expected NAME, OWNER/REPO, or OWNER REPO ...; use rep --help")
 	}
 	if err := require("gh", "install GitHub CLI and authenticate with gh"); err != nil {
 		return "", nil, err

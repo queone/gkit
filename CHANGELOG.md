@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.107.0 | Rename repoctl to rep |
 | 0.106.6 | AC157 Check the approval trust warning by its full sentences |
 | 0.106.5 | Update gavel to v0.97.0 |
 | 0.106.4 | AC156 Tests drop checks that removed code and wording stay gone |

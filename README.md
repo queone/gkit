@@ -3,7 +3,7 @@ A collection of small CLI utilities written in Go.
 
 ## Project Direction
 
-gkit is an active collection of Go utilities. `repoctl` consolidates the former Git helper commands into one maintained interface, while the remaining utilities retain their existing names and behavior.
+gkit is an active collection of Go utilities. `rep` consolidates the former Git helper commands into one maintained interface, while the remaining utilities retain their existing names and behavior.
 
 ## Why
 Go's tool chain is the ideal way to maintain a set of commonly used CLI utilities. They can be quickly compiled and installed whether you're in Windows, macOS, or Linux. This provides a unified and portable solution to many a scripting needs. With this setup, Go turns into a quasi-package manager for these utilities.
@@ -20,7 +20,7 @@ Go's tool chain is the ideal way to maintain a set of commonly used CLI utilitie
 - [`dos2unix`](cmd/dos2unix/README.md): Preview or convert CRLF line endings to LF.
 - [`fr`](cmd/fr/README.md): Find a regular expression in the text files under the current directory, or replace it.
 - [`ishrink`](cmd/ishrink/README.md): Shrink a HEIC, JPEG, or JPG image into a small JPEG via macOS sips.
-- [`repoctl`](cmd/repoctl/README.md): Control a collection of local Git repositories.
+- [`rep`](cmd/rep/README.md): Control a collection of local Git repositories.
 - [`jy`](cmd/jy/README.md): Convert JSON to YAML and YAML to JSON.
 - [`latch`](cmd/latch/README.md): Hold an agent's protected commands until the person approves them with Touch ID.
 - [`lslan`](cmd/lslan/README.md): List the live hosts on the local network.

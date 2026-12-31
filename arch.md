@@ -18,7 +18,7 @@ Document the system's major components, boundaries, runtime flow, storage model,
 - core domain or business logic
 - storage, messaging, or state boundaries
 - external integrations and trust boundaries
-- `repoctl`: consolidated local Git repository management through `git` and scoped GitHub operations through `gh`
+- `rep`: consolidated local Git repository management through `git` and scoped GitHub operations through `gh`
 - `oidctok`: GitHub Actions job helper that fetches the job's OIDC token and exchanges it at the Microsoft identity platform for Resource Manager and Graph tokens over HTTPS with the standard library only; it keeps no local state and writes tokens only to the `GITHUB_ENV` file
 
 ## Core Files

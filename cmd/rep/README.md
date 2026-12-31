@@ -1,19 +1,19 @@
-# repoctl
+# rep
 
 Control a collection of local Git repositories.
 
 ```text
-repoctl 0.4.0
-repoctl s, status [REPO ...]
-repoctl p, pull [REPO ...]
-repoctl c, clone NAME
-repoctl c, clone OWNER REPO ...
-repoctl c, clone OWNER/REPO
-repoctl l, list
-repoctl b, build [REPO ...]
+rep 0.7.0
+rep s, status [REPO ...]
+rep p, pull [REPO ...]
+rep c, clone NAME
+rep c, clone OWNER REPO ...
+rep c, clone OWNER/REPO
+rep l, list
+rep b, build [REPO ...]
 ```
 
-`repoctl` discovers immediate, non-hidden subdirectories containing a `.git`
+`rep` discovers immediate, non-hidden subdirectories containing a `.git`
 directory. Status, pull, and build operations process repositories in origin
 order; a requested subset must name discovered repositories. Failed operations
 continue through the remaining repositories and return a non-zero exit status.
@@ -32,8 +32,8 @@ update when repository paths match. Each owner query retrieves up to 1,000
 repositories.
 
 The former `git-cloneall`, `git-pullall`, `git-remotev`, and `git-statall`
-commands are replaced by `repoctl clone`, `repoctl pull`, and `repoctl status`;
-the latter two status-oriented commands are both covered by `repoctl status`.
+commands are replaced by `rep clone`, `rep pull`, and `rep status`;
+the latter two status-oriented commands are both covered by `rep status`.
 Git is required for local operations;
 GitHub CLI is required for scoped clone and list operations.
 
@@ -43,15 +43,15 @@ Runs routine Git and GitHub chores across many local repositories in one command
 ### Usage
 
 ```text
-repoctl v0.6.0
+rep v0.7.0
 Control a collection of local Git repositories
-github.com/queone/gkit/tree/main/cmd/repoctl
+github.com/queone/gkit/tree/main/cmd/rep
 
 Usage
-  repoctl COMMAND [REPO ...]    Run COMMAND on every immediate Git repository here, or only on REPO
-  repoctl clone NAME
-  repoctl clone OWNER REPO ...
-  repoctl clone OWNER/REPO
+  rep COMMAND [REPO ...]    Run COMMAND on every immediate Git repository here, or only on REPO
+  rep clone NAME
+  rep clone OWNER REPO ...
+  rep clone OWNER/REPO
 
 Commands
   s, status  Show repository status
@@ -59,10 +59,10 @@ Commands
   c, clone   Clone a repository
   l, list    List repositories in scope
   b, build   Run ./build.sh in selected repositories
-  version    Print repoctl v0.6.0
+  version    Print rep v0.7.0
   help       Show this help
 
 Options
-  -v, --version   Print repoctl v0.6.0 and exit
+  -v, --version   Print rep v0.7.0 and exit
   -h, -?, --help  Show this help and exit
 ```

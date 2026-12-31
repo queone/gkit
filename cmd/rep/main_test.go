@@ -43,7 +43,7 @@ func TestRunHelpAndVersion(t *testing.T) {
 		if err := run(args, &out, &bytes.Buffer{}); err != nil {
 			t.Fatalf("run(%v): %v", args, err)
 		}
-		if !strings.Contains(out.String(), "repoctl") {
+		if !strings.Contains(out.String(), programName+" v") {
 			t.Errorf("run(%v) output = %q", args, out.String())
 		}
 	}
